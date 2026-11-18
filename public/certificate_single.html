@@ -99,10 +99,11 @@
             </div>
         </div>
 
-        <div style="margin-top: 10px;">
+        <div style="margin-top: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
             <button class="btn-main" onclick="window.print()">🖨️ 인쇄하기</button>
-            <button class="btn-main" onclick="window.close()" style="background:#7f8c8d; margin-left: 10px;">❌ 닫기</button>
-            <button class="btn-main" onclick="resetSettings()" style="background:#e74c3c; margin-left: 10px;">🔄 설정 초기화</button>
+            <button class="btn-main" onclick="window.close()" style="background:#7f8c8d;">❌ 닫기</button>
+            <button class="btn-main" onclick="resetSettings()" style="background:#e74c3c;">🔄 설정 초기화</button>
+            <span id="saveStatus" style="font-size: 13px; color: #27ae60; font-weight: bold;"></span>
         </div>
     </div>
 
@@ -114,24 +115,63 @@
         const urlParams = new URLSearchParams(window.location.search);
         const bib = urlParams.get('bib');
 
-        // 로컬스토리지 키 정의
+        // 로컬스토리지 키 정의 (네트워크 지연 시 화면 깜빡임 방지용 로컬 캐시)
         const STORAGE_KEY = 'cert_layout_settings';
+        let saveTimer = null;
+        let currentRunnerData = null;
 
         // 1. 초기 로드 시 실행
         window.onload = () => {
-            loadSettings(); // 저장된 값 불러오기
-            socket.emit('get_runner_info', bib);
+            loadLocalCache(); // 1차: 로컬 캐시에서 즉시 복원 (깜빡임 방지)
+            if (bib) {
+                socket.emit('get_runner_info', bib);
+            } else {
+                // 배번 없이 열린 경우 (관리자 페이지에서 양식 위치만 조율할 때)
+                renderCertificate({
+                    name: "홍길동 (예시)",
+                    affiliation: "부천철인클럽",
+                    finishRecord: "01:23:45"
+                }, true);
+            }
+            // 2차: 서버 RaceSetting에 저장된 최신 인쇄 설정값 요청
+            socket.emit('get_print_settings');
         };
 
+        // 선수 정보 수신 시 용지 렌더링
         socket.on('runner_info_res', (runner) => {
-            if (!runner) { alert("선수 정보를 찾을 수 없습니다."); return; }
+            if (!runner) {
+                renderCertificate({
+                    name: "홍길동 (예시)",
+                    affiliation: "부천철인클럽",
+                    finishRecord: "01:23:45"
+                }, true);
+                return;
+            }
+            renderCertificate(runner, false);
+        });
 
+        // 서버 RaceSetting에서 최신 인쇄 설정값 수신 시 적용
+        socket.on('print_settings_res', (settings) => {
+            if (settings) applySettings(settings);
+        });
+
+        // 다른 관리자 창이나 탭에서 인쇄 설정을 변경했을 때 실시간 동기화
+        socket.on('print_settings_changed', (settings) => {
+            if (settings) applySettings(settings);
+        });
+
+        // 용지 HTML 렌더링 함수
+        function renderCertificate(runner, isSample = false) {
+            currentRunnerData = runner;
+            const sampleNotice = isSample ? '<div style="text-align:center; color:#e67e22; font-size:14px; margin-bottom:5px;" class="config-panel">※ 예시 데이터 미리보기 상태입니다. 배번 파라미터(?bib=숫자)가 제공되면 실제 선수 기록이 출력됩니다.</div>' : '';
+            
             const html = `
+                ${sampleNotice}
                 <div class="certificate-paper">
                     <div class="cert-info" id="target-info">
                         ${runner.name} <br>
-                        ${runner.affiliation} <br>
-                        ${runner.finishRecord}
+                        ${runner.affiliation || ''} <br>
+                        ${runner.finishRecord || '-'}
                     </div>
                     <div class="cert-date" id="target-date"></div>
                 </div>
@@ -139,46 +179,98 @@
             
             document.getElementById('certContainer').innerHTML = html;
             updateLayout(false); // UI 반영 (자동저장 방지 위해 false 전달)
-        });
+        }
 
-        // 2. 설정값 저장 함수
-        function saveSettings() {
-            const settings = {
-                info_top: document.getElementById('info_top').value,
-                info_left: document.getElementById('info_left').value,
-                info_lineheight: document.getElementById('info_lineheight').value,
-                info_size: document.getElementById('info_size').value,
-                date_top: document.getElementById('date_top').value,
-                date_left: document.getElementById('date_left').value,
-                input_year: document.getElementById('input_year').value,
-                input_month: document.getElementById('input_month').value,
-                input_day: document.getElementById('input_day').value,
-                input_gap: document.getElementById('input_gap').value
+        // 2. 설정값 적용 함수 (서버 또는 로컬스토리지에서 받은 값 UI에 채우기)
+        function applySettings(settings) {
+            if (!settings) return;
+            Object.keys(settings).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = settings[id];
+            });
+            // 로컬 캐시도 갱신
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch (e) {}
+            updateLayout(false);
+        }
+
+        // 3. 로컬 캐시에서 먼저 불러오기
+        function loadLocalCache() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    Object.keys(settings).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = settings[id];
+                    });
+                }
+            } catch (e) {
+                console.warn("로컬 캐시 불러오기 실패:", e);
+            }
+        }
+
+        // 4. 설정값 수집
+        function collectSettings() {
+            return {
+                info_top: Number(document.getElementById('info_top').value),
+                info_left: Number(document.getElementById('info_left').value),
+                info_lineheight: Number(document.getElementById('info_lineheight').value),
+                info_size: Number(document.getElementById('info_size').value),
+                date_top: Number(document.getElementById('date_top').value),
+                date_left: Number(document.getElementById('date_left').value),
+                input_year: Number(document.getElementById('input_year').value),
+                input_month: Number(document.getElementById('input_month').value),
+                input_day: Number(document.getElementById('input_day').value),
+                input_gap: Number(document.getElementById('input_gap').value)
             };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         }
 
-        // 3. 설정값 불러오기 함수
-        function loadSettings() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const settings = JSON.parse(saved);
-                Object.keys(settings).forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = settings[id];
-                });
+        // 5. 설정값 서버(RaceSetting)에 저장 함수 (디바운스 적용)
+        function saveSettings() {
+            const settings = collectSettings();
+            
+            // 로컬 캐시 즉시 저장
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch (e) {}
+
+            // 서버 DB(RaceSetting) 저장: 연속 입력 시 과부하 방지를 위한 400ms 디바운스
+            if (saveTimer) clearTimeout(saveTimer);
+            showSaveStatus("💾 저장 중...", "#f39c12");
+
+            saveTimer = setTimeout(() => {
+                socket.emit('update_print_settings', settings);
+                showSaveStatus("✅ RaceSetting에 저장됨", "#27ae60");
+            }, 400);
+        }
+
+        function showSaveStatus(text, color = "#27ae60") {
+            const statusEl = document.getElementById('saveStatus');
+            if (statusEl) {
+                statusEl.innerText = text;
+                statusEl.style.color = color;
+                if (text.startsWith("✅")) {
+                    setTimeout(() => {
+                        if (statusEl.innerText === text) statusEl.innerText = "";
+                    }, 2500);
+                }
             }
         }
 
-        // 4. 설정 초기화
+        // 6. 설정 초기화 (서버 RaceSetting 및 로컬 기본값으로 복구)
         function resetSettings() {
-            if(confirm("모든 위치 설정을 기본값으로 되돌리시겠습니까?")) {
-                localStorage.removeItem(STORAGE_KEY);
-                location.reload();
+            if (confirm("모든 위치 설정을 기본값으로 되돌리고 서버(RaceSetting)에 저장하시겠습니까?")) {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch (e) {}
+                socket.emit('reset_print_settings');
+                showSaveStatus("🔄 기본값으로 초기화되었습니다.", "#e74c3c");
             }
         }
 
-        // 5. 레이아웃 업데이트 및 저장
+        // 7. 레이아웃 업데이트 및 저장
         function updateLayout(shouldSave = true) {
             const infoBox = document.getElementById('target-info');
             if (infoBox) {
@@ -207,7 +299,7 @@
                 `;
             }
 
-            // 값이 바뀔 때마다 로컬스토리지에 저장
+            // 사용자가 입력 필드를 수정할 때 서버(RaceSetting) 및 로컬스토리지에 저장
             if (shouldSave) saveSettings();
         }
     </script>

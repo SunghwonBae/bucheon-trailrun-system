@@ -44,13 +44,37 @@ let FINISH_LINE = { lat: 37.503, lng: 126.795 };
 let isCountingDown = false; // [추가] 카운트다운 진행 상태
 let adminPw = "20260321";
 
+// [추가] 기록증 양식지 기본 인쇄 설정값
+const DEFAULT_PRINT_SETTINGS = {
+    info_top: 450,
+    info_left: 300,
+    info_lineheight: 2.0,
+    info_size: 30,
+    date_top: 800,
+    date_left: 320,
+    input_year: 2026,
+    input_month: 3,
+    input_day: 21,
+    input_gap: 60
+};
+let printSettings = { ...DEFAULT_PRINT_SETTINGS, input_year: currentYear };
+
 // [함수] 대회 설정 로드 (DB 연동)
 async function loadRaceSettings() {
     try {
         let settings = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
         if (!settings) {
             settings = await prisma.raceSetting.create({
-                data: { year: currentYear, goalRadius, rankLimit, seniorYear, finishLineLat: FINISH_LINE.lat, finishLineLng: FINISH_LINE.lng , adminPw: "20260321" }
+                data: { 
+                    year: currentYear, 
+                    goalRadius, 
+                    rankLimit, 
+                    seniorYear, 
+                    finishLineLat: FINISH_LINE.lat, 
+                    finishLineLng: FINISH_LINE.lng, 
+                    adminPw: "20260321",
+                    printSettings: printSettings
+                }
             });
         }
         goalRadius = settings.goalRadius;
@@ -58,7 +82,12 @@ async function loadRaceSettings() {
         seniorYear = settings.seniorYear;
         adminPw = settings.adminPw;
         FINISH_LINE = { lat: settings.finishLineLat, lng: settings.finishLineLng };
-        console.log(`[설정 로드] ${currentYear}년도 설정 적용: 반경 ${goalRadius}m, 장년 ${seniorYear}년생, 순위 ${rankLimit}위`);
+        if (settings.printSettings) {
+            printSettings = typeof settings.printSettings === 'string' 
+                ? JSON.parse(settings.printSettings) 
+                : settings.printSettings;
+        }
+        console.log(`[설정 로드] ${currentYear}년도 설정 적용: 반경 ${goalRadius}m, 장년 ${seniorYear}년생, 순위 ${rankLimit}위, 인쇄설정 적용 완료`);
     } catch (err) {
         console.error("설정 로드 실패:", err);
     }
@@ -170,6 +199,38 @@ app.post('/api/runners/:id/print', async (req, res) => {
     res.json({ message: "인쇄 카운트가 증가되었습니다.", printCount: runner.printCount });
 });
 
+// [API] 기록증 양식지 인쇄 설정 조회
+app.get('/api/race-settings/print', async (req, res) => {
+    try {
+        const setting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
+        if (setting && setting.printSettings) {
+            printSettings = typeof setting.printSettings === 'string'
+                ? JSON.parse(setting.printSettings)
+                : setting.printSettings;
+        }
+        res.json(printSettings);
+    } catch (err) {
+        console.error("인쇄 설정 조회 에러:", err);
+        res.json(printSettings);
+    }
+});
+
+// [API] 기록증 양식지 인쇄 설정 수정
+app.put('/api/race-settings/print', async (req, res) => {
+    try {
+        printSettings = { ...printSettings, ...req.body };
+        await prisma.raceSetting.update({
+            where: { year: currentYear },
+            data: { printSettings }
+        });
+        io.emit('print_settings_changed', printSettings);
+        res.json({ message: "인쇄 설정이 저장되었습니다.", printSettings });
+    } catch (err) {
+        console.error("인쇄 설정 저장 에러:", err);
+        res.status(500).json({ error: "인쇄 설정 저장 실패" });
+    }
+});
+
 // [API] 엑셀 데이터를 통한 선수 대량 등록 (Bulk Upsert)
 app.post('/api/runners/bulk', async (req, res) => {
     const runners = req.body; // 엑셀에서 추출된 선수 배열
@@ -247,7 +308,7 @@ io.on('connection', async (socket) => {
     socket.emit('receive_password', adminPw);
 
     // 접속 시 현재 설정값 전송
-    socket.emit('current_settings', { rankLimit, seniorYear, goalRadius, finishLine: FINISH_LINE });
+    socket.emit('current_settings', { rankLimit, seniorYear, goalRadius, finishLine: FINISH_LINE, printSettings });
 
     // 1. 접속 시 현재 대회 상태 전송 (이미 출발했는지 확인)
     const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
@@ -541,6 +602,42 @@ io.on('connection', async (socket) => {
             }
         } catch (err) {
             console.error(err);
+        }
+    });
+
+    // [추가] 인쇄 설정 조회 이벤트
+    socket.on('get_print_settings', () => {
+        socket.emit('print_settings_res', printSettings);
+    });
+
+    // [추가] 인쇄 설정 저장 이벤트 (RaceSetting에 반영)
+    socket.on('update_print_settings', async (newSettings) => {
+        try {
+            printSettings = { ...printSettings, ...newSettings };
+            await prisma.raceSetting.update({
+                where: { year: currentYear },
+                data: { printSettings }
+            });
+            // 다른 탭이나 창에도 변경사항 실시간 반영
+            io.emit('print_settings_changed', printSettings);
+            console.log(`[인쇄 설정 저장] ${currentYear}년도 인쇄 설정이 RaceSetting에 저장되었습니다.`);
+        } catch (err) {
+            console.error("인쇄 설정 저장 실패:", err);
+        }
+    });
+
+    // [추가] 인쇄 설정 기본값 초기화 이벤트
+    socket.on('reset_print_settings', async () => {
+        try {
+            printSettings = { ...DEFAULT_PRINT_SETTINGS, input_year: currentYear };
+            await prisma.raceSetting.update({
+                where: { year: currentYear },
+                data: { printSettings }
+            });
+            io.emit('print_settings_changed', printSettings);
+            console.log(`[인쇄 설정 초기화] RaceSetting 인쇄 설정이 기본값으로 초기화되었습니다.`);
+        } catch (err) {
+            console.error("인쇄 설정 초기화 실패:", err);
         }
     });
 });

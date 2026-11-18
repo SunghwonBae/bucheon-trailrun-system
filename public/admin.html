@@ -123,6 +123,7 @@
         </div>
         <button class="btn btn-reset" onclick="resetAllRecords()">🔄 모든 기록 초기화</button>
         <button class="btn btn-cert" onclick="location.href='/certificate.html'">🏆 상장 출력 화면</button>
+        <button class="btn btn-cert" onclick="openCertConfig()" style="background:#8e44ad;">📄 기록증 양식 설정</button>
 
         <div style="border-left: 2px solid #ccc; padding-left: 10px; display: flex; align-items: center; gap: 5px;">
             <select id="rankLimitSelect" onchange="updateSettings()" style="padding: 8px; border-radius: 5px; border: 1px solid #ccc;">
@@ -498,6 +499,16 @@
             const top = (window.screen.height - height) / 2;
             
             window.open(`/certificate_single.html?bib=${bib}`, 'CertificateWindow', 
+                `width=${width},height=${height},top=${top},left=${left},scrollbars=yes,resizable=yes`);
+        }
+
+        // [추가] 기록증 인쇄 양식 설정 단독 팝업 열기
+        function openCertConfig() {
+            const width = 1000;
+            const height = 900;
+            const left = (window.screen.width - width) / 2;
+            const top = (window.screen.height - height) / 2;
+            window.open('/certificate_single.html', 'CertificateConfigWindow', 
                 `width=${width},height=${height},top=${top},left=${left},scrollbars=yes,resizable=yes`);
         }
 
