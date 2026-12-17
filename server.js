@@ -10,7 +10,6 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 // [3] CORS 미들웨어 적용 (HTTP API용 - scrape 호출 등)
-// 특정 도메인만 허용하려면 아래 주석을 해제하고 사용하세요. (보안상 추천)
 app.use(cors({
     origin: ["https://korea-triathlon-utils.vercel.app", "http://localhost:3000"],
     credentials: true
@@ -34,13 +33,14 @@ let currentYear = new Date().getFullYear();
 app.use(express.static('public'));
 
 // [변경] DB 연동을 위한 전역 변수 초기화 (loadRaceSettings에서 덮어씀)
-let goalRadius = 20; 
-let rankLimit = 5;   
-let seniorYear = currentYear - 48; 
-let FINISH_LINE = { lat: 37.503, lng: 126.795 }; 
+const DEFAULT_ADMIN_PW = process.env.DEFAULT_ADMIN_PW || "20260321";
+let goalRadius = 20;
+let rankLimit = 5;
+let seniorYear = currentYear - 48;
+let FINISH_LINE = { lat: 37.503, lng: 126.795 };
 let isCountingDown = false; // [추가] 카운트다운 진행 상태
 let isRegistrationClosed = false; // [추가] 선수 직접 등록 마감 여부
-let adminPw = "20260321";
+let adminPw = DEFAULT_ADMIN_PW;
 
 // [추가] 기록증 양식지 기본 인쇄 설정값
 const DEFAULT_PRINT_SETTINGS = {
@@ -57,13 +57,18 @@ const DEFAULT_PRINT_SETTINGS = {
 };
 let printSettings = { ...DEFAULT_PRINT_SETTINGS, input_year: currentYear };
 
+function resolveAdminPw(rawPw) {
+    const trimmed = typeof rawPw === 'string' ? rawPw.trim() : '';
+    return trimmed || DEFAULT_ADMIN_PW;
+}
+
 function applyRaceSettingValues(settings) {
     currentYear = settings.year;
     isRegistrationClosed = Boolean(settings.isRegistrationClosed);
     goalRadius = settings.goalRadius;
     rankLimit = settings.rankLimit;
     seniorYear = settings.seniorYear;
-    adminPw = settings.adminPw;
+    adminPw = resolveAdminPw(settings.adminPw);
     FINISH_LINE = { lat: settings.finishLineLat, lng: settings.finishLineLng };
     if (settings.printSettings) {
         printSettings = typeof settings.printSettings === 'string'
@@ -97,7 +102,7 @@ async function loadRaceSettings() {
                         seniorYear,
                         finishLineLat: FINISH_LINE.lat,
                         finishLineLng: FINISH_LINE.lng,
-                        adminPw: "20260321",
+                        adminPw: DEFAULT_ADMIN_PW,
                         printSettings: printSettings
                     }
                 });
@@ -142,7 +147,7 @@ async function switchRaceYear(targetYear) {
                 seniorYear: nextYear - 48,
                 finishLineLat: FINISH_LINE.lat,
                 finishLineLng: FINISH_LINE.lng,
-                adminPw,
+                adminPw: DEFAULT_ADMIN_PW,
                 printSettings: fallbackPrintSettings
             }
         });
@@ -158,24 +163,21 @@ function getDistance(lat1, lon1, lat2, lon2) {
     const R = 6371e3; // 지구 반지름 (미터)
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
               Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // 거리(m) 반환
 }
 
 // [추가] 강제로 KST(한국 시간) Date 객체를 반환하는 함수
 function getKstDate() {
     const now = new Date();
-    // 현재 UTC 시간에 9시간(32,400,000 밀리초)을 더합니다.
     return new Date(now.getTime() + 9 * 60 * 60 * 1000);
 }
 
-
 // [함수] 모든 대회 데이터(입상자, 미골인자, 전체 골인자) 가져오기
 async function getRaceData() {
-    // 1. 부문별 입상자 (Top 5)
     const maleSenior = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear, gender: '남', birthYear: { lte: seniorYear }, finishTime: { not: null } },
         orderBy: { finishTime: 'asc' }, take: rankLimit
@@ -189,13 +191,11 @@ async function getRaceData() {
         orderBy: { finishTime: 'asc' }, take: rankLimit
     });
 
-    // 2. 미골인자 목록 (출발은 했으나 도착 안 함)
     const notFinished = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear, finishTime: null, startTime: { not: null } },
         orderBy: { bibNumber: 'asc' }
     });
 
-    // 3. 전체 골인자 목록 (최신순)
     const allFinished = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear, finishTime: { not: null } },
         orderBy: { finishTime: 'desc' }
@@ -329,9 +329,9 @@ app.post('/api/runners/register', async (req, res) => {
 
 // [API] 모든 선수 목록 가져오기
 app.get('/api/runners', async (req, res) => {
-    const runners = await prisma.trailRunner.findMany({ 
+    const runners = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear },
-        orderBy: { bibNumber: 'asc' } 
+        orderBy: { bibNumber: 'asc' }
     });
     res.json(runners);
 });
@@ -341,12 +341,12 @@ app.put('/api/runners/:id', async (req, res) => {
     try {
         const { id } = req.params;
         const { paymentStatus, ...otherData } = req.body;
-        
+
         const runner = await prisma.trailRunner.update({
             where: { id: Number(id) },
-            data: { 
+            data: {
                 ...otherData,
-                paymentStatus: paymentStatus // Y, N, F 수정 지원
+                paymentStatus: paymentStatus
             }
         });
         res.json({ message: "수정되었습니다.", runner });
@@ -366,7 +366,6 @@ app.delete('/api/runners/:id', async (req, res) => {
 
 // [API] 통합 기록 초기화 (출발, 도착, 자동도착 삭제)
 app.post('/api/runners/reset-records', async (req, res) => {
-    // [변경] RaceSetting 초기화
     await prisma.raceSetting.update({
         where: { year: currentYear },
         data: { startTime: null, finishTime: null }
@@ -428,19 +427,14 @@ app.put('/api/race-settings/print', async (req, res) => {
 
 // [API] 엑셀 데이터를 통한 선수 대량 등록 (Bulk Upsert)
 app.post('/api/runners/bulk', async (req, res) => {
-    const runners = req.body; // 엑셀에서 추출된 선수 배열
-    
-    try {
+    const runners = req.body;
 
-        // 1. [추가] 올해 대회 설정 정보를 조회하여 이미 출발했는지(startTime) 확인합니다.
+    try {
         const raceSetting = await prisma.raceSetting.findUnique({
             where: { year: currentYear }
         });
-
-        // 대회가 이미 출발했다면 해당 출발 시간을, 아직 출발 전이라면 null을 준비합니다.
         const currentRaceStartTime = raceSetting ? raceSetting.startTime : null;
 
-        // 비즈니스 로직: 활성 대회 연도 + 배번 기준으로 있으면 업데이트, 없으면 생성
         const promises = runners.map(runner => {
             const parsedBirthYear = runner.birthYear ? Number(runner.birthYear) : null;
             return prisma.trailRunner.upsert({
@@ -467,7 +461,6 @@ app.post('/api/runners/bulk', async (req, res) => {
                     affiliation: runner.affiliation,
                     phone: String(runner.phone || ''),
                     ...(runner.paymentStatus && { paymentStatus: runner.paymentStatus }),
-                    // 2. [추가] 신규 생성 시, 이미 출발한 대회라면 동일한 출발 시간을 부여합니다.
                     createdAt: getKstDate(),
                     startTime: currentRaceStartTime
                 }
@@ -486,15 +479,10 @@ app.post('/api/runners/bulk', async (req, res) => {
 // [1회성 API] 기존 DB의 시간 데이터에 +9시간 일괄 적용 (createdAt 포함)
 app.get('/api/migrate-to-kst', async (req, res) => {
     try {
-        // trail_runners 테이블 (선수 기록 및 생성일) 보정
         await prisma.$executeRaw`UPDATE "trail_runners" SET "startTime" = "startTime" + interval '9 hours' WHERE "startTime" IS NOT NULL`;
         await prisma.$executeRaw`UPDATE "trail_runners" SET "finishTime" = "finishTime" + interval '9 hours' WHERE "finishTime" IS NOT NULL`;
         await prisma.$executeRaw`UPDATE "trail_runners" SET "autoFinishTime" = "autoFinishTime" + interval '9 hours' WHERE "autoFinishTime" IS NOT NULL`;
-        
-        // [추가] createdAt 보정 (모든 선수 데이터 대상)
         await prisma.$executeRaw`UPDATE "trail_runners" SET "createdAt" = "createdAt" + interval '9 hours'`;
-        
-        // RaceSetting 테이블 (대회 설정) 보정
         await prisma.$executeRaw`UPDATE "RaceSetting" SET "startTime" = "startTime" + interval '9 hours' WHERE "startTime" IS NOT NULL`;
         await prisma.$executeRaw`UPDATE "RaceSetting" SET "finishTime" = "finishTime" + interval '9 hours' WHERE "finishTime" IS NOT NULL`;
 
@@ -508,6 +496,14 @@ app.get('/api/migrate-to-kst', async (req, res) => {
 io.on('connection', async (socket) => {
     console.log('접속:', socket.id);
 
+    // [변경] 활성화된 RaceSetting 기준으로 최신 adminPw를 조회하여 전달
+    const activeSetting = await prisma.raceSetting.findFirst({
+        where: { isActive: true },
+        orderBy: { year: 'desc' }
+    });
+    if (activeSetting) {
+        applyRaceSettingValues(activeSetting);
+    }
     socket.emit('receive_password', adminPw);
 
     // 접속 시 현재 설정값 전송
@@ -515,14 +511,14 @@ io.on('connection', async (socket) => {
 
     // 1. 접속 시 현재 대회 상태 전송 (이미 출발했는지 확인)
     const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
-    
+
     if (raceSetting && raceSetting.startTime) {
         const isFinished = !!raceSetting.finishTime;
-        socket.emit('race_status', { 
-            startTime: raceSetting.startTime, 
+        socket.emit('race_status', {
+            startTime: raceSetting.startTime,
             finishTime: raceSetting.finishTime,
-            isStarted: true, 
-            isFinished 
+            isStarted: true,
+            isFinished
         });
     } else {
         socket.emit('race_status', {
@@ -532,26 +528,24 @@ io.on('connection', async (socket) => {
             isFinished: false
         });
     }
-    
+
     const initialData = await getRaceData();
     socket.emit('update_ui', initialData);
     socket.emit('registered_runners_updated', await getPublicRegisteredRunners());
 
     // [이벤트] 대회 출발 버튼 클릭 시
     socket.on('start_race', async () => {
+        if (isCountingDown) return;
 
-        if (isCountingDown) return; // 이미 카운트다운 중이면 무시
-
-        // 중복 클릭 방지를 위해 서버에서도 한 번 더 체크 가능
-        const setting = await prisma.raceSetting.findUnique({ 
-            where: { year: currentYear } 
+        const setting = await prisma.raceSetting.findUnique({
+            where: { year: currentYear }
         });
-        
-        if (setting && setting.startTime) return; // 이미 시작됐다면 무시
+
+        if (setting && setting.startTime) return;
 
         isCountingDown = true;
         let count = 5;
-        io.emit('countdown', count); // 5초 시작 알림
+        io.emit('countdown', count);
 
         const interval = setInterval(async () => {
             count--;
@@ -560,30 +554,27 @@ io.on('connection', async (socket) => {
             } else {
                 clearInterval(interval);
                 isCountingDown = false;
-                io.emit('countdown', 0); // 카운트다운 종료 (UI 숨김)
+                io.emit('countdown', 0);
 
-                //const now = new Date();
-                const now = getKstDate(); // [변경] new Date() -> getKstDate()
+                const now = getKstDate();
 
-                // [변경] RaceSetting에 시작 시간 기록
                 await prisma.raceSetting.update({
                     where: { year: currentYear },
                     data: { startTime: now, finishTime: null }
                 });
 
-                // 모든 선수의 출발 시간을 현재 시간으로 설정
                 await prisma.trailRunner.updateMany({
                     where: { raceYear: currentYear },
                     data: { startTime: now }
                 });
-                io.emit('race_status', { startTime: now, finishTime: null, isStarted: true, isFinished: false }); // 모든 클라이언트에 타이머 시작 알림
+                io.emit('race_status', { startTime: now, finishTime: null, isStarted: true, isFinished: false });
             }
         }, 1000);
     });
+
     // [이벤트] 전체 기록 리셋 (초기화)
     socket.on('reset_race', async () => {
         try {
-            // [변경] RaceSetting 초기화
             await prisma.raceSetting.update({
                 where: { year: currentYear },
                 data: { startTime: null, finishTime: null }
@@ -591,40 +582,35 @@ io.on('connection', async (socket) => {
 
             await prisma.trailRunner.updateMany({
                 where: { raceYear: currentYear },
-                data: { 
-                    startTime: null, 
+                data: {
+                    startTime: null,
                     finishTime: null,
-                    autoFinishTime: null, 
-                    printCount: 0 
+                    autoFinishTime: null,
+                    printCount: 0
                 }
             });
-            // 모든 클라이언트에 리셋 상태 방송
             io.emit('race_reset_complete');
             console.log("전체 기록이 초기화되었습니다.");
         } catch (err) {
             console.error("리셋 실패:", err);
         }
     });
-    
+
     // [이벤트] 대회 종료 (미완주자 일괄 완주 처리)
     socket.on('finish_race', async () => {
         try {
-            //const now = new Date();
-            const now = getKstDate(); // [변경]
-            
-            // [변경] RaceSetting에 종료 시간 기록
+            const now = getKstDate();
+
             await prisma.raceSetting.update({
                 where: { year: currentYear },
                 data: { finishTime: now }
             });
 
-            // 출발은 했으나 아직 finishTime이 없는 선수들을 현재 시간으로 일괄 업데이트
             await prisma.trailRunner.updateMany({
                 where: { raceYear: currentYear, startTime: { not: null }, finishTime: null },
                 data: { finishTime: now }
             });
-            
-            // [추가] 클라이언트에 종료 상태 전송 (타이머 멈춤용)
+
             const setting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
             io.emit('race_status', { startTime: setting.startTime, finishTime: setting.finishTime, isStarted: true, isFinished: true });
 
@@ -647,20 +633,17 @@ io.on('connection', async (socket) => {
                     socket.emit('error_msg', '대회가 아직 시작되지 않았습니다!');
                     return;
                 }
-                
+
                 if (!runner.finishTime) {
-                    // 기록 저장
                     const updatedRunner = await prisma.trailRunner.update({
                         where: { id: runner.id },
-                        data: { finishTime: getKstDate() } // [변경] new Date() 대신 적용
+                        data: { finishTime: getKstDate() }
                     });
 
-                    // [추가] 완주 알림 전송 (UI 팝업/토스트용) - update_ui와 분리하여 이벤트 발송
                     io.emit('runner_finished', updatedRunner);
 
                     const newData = await getRaceData();
                     io.emit('update_ui', newData);
-
                 } else {
                     socket.emit('error_msg', '이미 골인한 선수입니다.');
                 }
@@ -699,45 +682,29 @@ io.on('connection', async (socket) => {
         }
     });
 
-    /**
-     * 선수가 출발후 30분이 지나서 골인반경 20m 내에 들어오면 자동골인처리
-     */
+    // 선수가 출발후 30분이 지나서 골인반경 20m 내에 들어오면 자동골인처리
     socket.on('player_location', async (data) => {
         const { bibNumber, lat, lng } = data;
         const runner = await prisma.trailRunner.findFirst({ where: { raceYear: currentYear, bibNumber: String(bibNumber) } });
 
         if (runner && runner.startTime) {
             const distance = getDistance(lat, lng, FINISH_LINE.lat, FINISH_LINE.lng);
-            // [변경] 현재 시간도 KST로 가져와서 비교해야 정확한 분 차이가 나옵니다.
             const nowKst = getKstDate();
             const diffMinutes = (nowKst - new Date(runner.startTime)) / (1000 * 60);
 
             socket.emit('distance_update', { distance: Math.round(distance) });
-            
-            // [추가] 관리자에게 실시간 위치 브로드캐스트 (이름, 배번, 좌표)
-            // 일반 사용자에게는 보내지 않고 admin room이나 식별된 소켓에만 보내는 것이 좋으나, 
-            // 여기서는 편의상 broadcast 사용 (실제 운영 시 보안 고려 필요)
-            socket.broadcast.emit('update_runner_map', { 
-                bibNumber: runner.bibNumber, 
-                name: runner.name, 
-                lat: lat, 
-                lng: lng 
+
+            socket.broadcast.emit('update_runner_map', {
+                bibNumber: runner.bibNumber,
+                name: runner.name,
+                lat: lat,
+                lng: lng
             });
 
-            // [추가] 자동골인 임박 알림 (100m 이내, 30분 경과, 미완주자)
-            // if (diffMinutes >= 30 && distance <= 100 && !runner.finishTime) {
-            //     io.emit('runner_approaching', { 
-            //         bibNumber: runner.bibNumber, 
-            //         name: runner.name, 
-            //         distance: Math.round(distance) 
-            //     });
-            // }
-
-            // 30분 경과 및 설정된 반경 이내 진입 시 (이미 기록이 있더라도 GPX 데이터는 남김)
             if (diffMinutes >= 30 && distance <= goalRadius && !runner.autoFinishTime) {
                 await prisma.trailRunner.update({
                     where: { id: runner.id },
-                    data: { autoFinishTime: getKstDate() } // [변경]
+                    data: { autoFinishTime: getKstDate() }
                 });
                 const newData = await getRaceData();
                 io.emit('update_ui', newData);
@@ -750,10 +717,9 @@ io.on('connection', async (socket) => {
     socket.on('sos_signal', async (data) => {
         const { bibNumber, lat, lng } = data;
         const runner = await prisma.trailRunner.findFirst({ where: { raceYear: currentYear, bibNumber: String(bibNumber) } });
-        
+
         if (runner) {
             console.log(`[SOS] ${runner.name}(${bibNumber}) 선수 긴급 호출!`);
-            // 모든 클라이언트(관리자, 전광판)에 알림 전송
             io.emit('sos_alert', { bibNumber, name: runner.name, phone: runner.phone, lat, lng });
         }
     });
@@ -765,7 +731,7 @@ io.on('connection', async (socket) => {
             where: { year: currentYear },
             data: { goalRadius }
         });
-        io.emit('radius_changed', goalRadius); // 모든 관리자에게 알림
+        io.emit('radius_changed', goalRadius);
     });
 
     // [추가] 골인 지점 변경 이벤트
@@ -775,23 +741,21 @@ io.on('connection', async (socket) => {
             where: { year: currentYear },
             data: { finishLineLat: coords.lat, finishLineLng: coords.lng }
         });
-        io.emit('finish_line_changed', FINISH_LINE); // 모든 관리자에게 알림
+        io.emit('finish_line_changed', FINISH_LINE);
     });
 
     // [추가] 대회 설정(순위, 장년기준) 변경 이벤트
     socket.on('update_race_settings', async (data) => {
         if (data.rankLimit) rankLimit = Number(data.rankLimit);
         if (data.seniorYear) seniorYear = Number(data.seniorYear);
-        
+
         await prisma.raceSetting.update({
             where: { year: currentYear },
             data: { rankLimit, seniorYear }
         });
 
-        // 변경된 설정 브로드캐스트 (다른 관리자 화면 동기화)
         io.emit('settings_changed', { raceYear: currentYear, rankLimit, seniorYear });
-        
-        // 변경된 기준에 맞춰 데이터 갱신 후 전송
+
         const newData = await getRaceData();
         io.emit('update_ui', newData);
     });
@@ -816,6 +780,8 @@ io.on('connection', async (socket) => {
     socket.on('change_race_year', async (targetYear) => {
         try {
             const setting = await switchRaceYear(targetYear);
+            // [변경] 전환된 연도의 adminPw도 함께 동기화 전송
+            io.emit('receive_password', adminPw);
             io.emit('current_settings', {
                 raceYear: currentYear,
                 isRegistrationClosed,
@@ -842,7 +808,6 @@ io.on('connection', async (socket) => {
             socket.emit('error_msg', err.message || '연도 전환에 실패했습니다.');
         }
     });
-
 
     // [추가] 개별 기록증 출력을 위한 선수 정보 조회
     socket.on('get_runner_info', async (bib) => {
@@ -876,7 +841,6 @@ io.on('connection', async (socket) => {
                 where: { year: currentYear },
                 data: { printSettings }
             });
-            // 다른 탭이나 창에도 변경사항 실시간 반영
             io.emit('print_settings_changed', printSettings);
             console.log(`[인쇄 설정 저장] ${currentYear}년도 인쇄 설정이 RaceSetting에 저장되었습니다.`);
         } catch (err) {
@@ -899,7 +863,6 @@ io.on('connection', async (socket) => {
         }
     });
 });
-
 
 const PORT = process.env.PORT || 3000;
 loadRaceSettings().then(() => {
