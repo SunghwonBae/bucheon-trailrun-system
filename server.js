@@ -62,6 +62,16 @@ function resolveAdminPw(rawPw) {
     return trimmed || DEFAULT_ADMIN_PW;
 }
 
+// [추가] 선수 부문 판별 함수 (청년부 / 장년부 / 여성부)
+function getRunnerDivision(gender, birthYear, targetSeniorYear = seniorYear) {
+    if (gender === '여') return '여성부';
+    const parsedBirth = Number(birthYear);
+    if (!Number.isNaN(parsedBirth) && parsedBirth <= Number(targetSeniorYear)) {
+        return '장년부';
+    }
+    return '청년부';
+}
+
 function applyRaceSettingValues(settings) {
     currentYear = settings.year;
     isRegistrationClosed = Boolean(settings.isRegistrationClosed);
@@ -204,7 +214,7 @@ async function getRaceData() {
     return { maleSenior, maleJunior, female, notFinished, allFinished };
 }
 
-// [함수] 공개용 등록 선수 목록 조회 (전화번호 제외)
+// [함수] 공개용 등록 선수 목록 조회 (전화번호 제외, 마감 전 배번 [마감후배정] 표시 및 부문 포함)
 async function getPublicRegisteredRunners() {
     const runners = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear },
@@ -213,11 +223,22 @@ async function getPublicRegisteredRunners() {
             bibNumber: true,
             name: true,
             gender: true,
+            birthYear: true,
             affiliation: true,
             paymentStatus: true
         }
     });
-    return runners.sort((a, b) => {
+
+    const formatted = runners.map((r) => ({
+        ...r,
+        division: getRunnerDivision(r.gender, r.birthYear, seniorYear),
+        displayBibNumber: !isRegistrationClosed ? '[마감후배정]' : (r.bibNumber || '[마감후배정]')
+    }));
+
+    return formatted.sort((a, b) => {
+        if (!isRegistrationClosed) {
+            return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+        }
         const numA = Number(a.bibNumber);
         const numB = Number(b.bibNumber);
         if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
@@ -249,7 +270,7 @@ app.get('/api/runners/public', async (req, res) => {
     res.json(runners);
 });
 
-// [API] 선수 직접 등록 (등록마감 전 & 대회 출발 전까지만 허용)
+// [API] 선수 직접 등록 (배번은 마감 후 부문별 일괄 배정하므로 등록 시점에는 미부여)
 app.post('/api/runners/register', async (req, res) => {
     try {
         const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
@@ -273,53 +294,40 @@ app.post('/api/runners/register', async (req, res) => {
         }
         if (!phone) return res.status(400).json({ error: '연락처를 입력해주세요.' });
 
-        let createdRunner = null;
-        for (let attempt = 0; attempt < 5; attempt++) {
-            const existingRunners = await prisma.trailRunner.findMany({
-                where: { raceYear: currentYear },
-                select: { bibNumber: true }
-            });
-            let maxBib = 100;
-            for (const r of existingRunners) {
-                const n = Number(r.bibNumber);
-                if (Number.isInteger(n) && n > maxBib) maxBib = n;
-            }
-            const nextBib = String(maxBib + 1);
+        const division = getRunnerDivision(gender, birthYear, seniorYear);
 
-            try {
-                createdRunner = await prisma.trailRunner.create({
-                    data: {
-                        raceYear: currentYear,
-                        bibNumber: nextBib,
-                        name,
-                        gender,
-                        birthYear,
-                        affiliation,
-                        phone,
-                        paymentStatus: 'N',
-                        createdAt: getKstDate()
-                    },
-                    select: {
-                        id: true,
-                        bibNumber: true,
-                        name: true,
-                        gender: true,
-                        affiliation: true,
-                        paymentStatus: true
-                    }
-                });
-                break;
-            } catch (createErr) {
-                if (createErr.code === 'P2002' && attempt < 4) continue;
-                throw createErr;
+        const createdRunner = await prisma.trailRunner.create({
+            data: {
+                raceYear: currentYear,
+                bibNumber: '마감후배정',
+                name,
+                gender,
+                birthYear,
+                affiliation,
+                phone,
+                paymentStatus: 'N',
+                createdAt: getKstDate()
+            },
+            select: {
+                id: true,
+                bibNumber: true,
+                name: true,
+                gender: true,
+                birthYear: true,
+                affiliation: true,
+                paymentStatus: true
             }
-        }
+        });
 
         await broadcastPublicRunners();
         io.emit('runners_changed');
         res.status(201).json({
-            message: `${createdRunner.name}님(배번 ${createdRunner.bibNumber}번) 등록이 완료되었습니다.`,
-            runner: createdRunner
+            message: `${createdRunner.name}님(${division}) 등록이 완료되었습니다. 배번은 접수마감후 일괄발표합니다.`,
+            runner: {
+                ...createdRunner,
+                division,
+                displayBibNumber: '[마감후배정]'
+            }
         });
     } catch (err) {
         console.error('선수 등록 실패:', err);
@@ -327,13 +335,67 @@ app.post('/api/runners/register', async (req, res) => {
     }
 });
 
+// [API] 접수 마감 후 부문(청년부 / 장년부 / 여성부)별 배번 일괄 부여
+app.post('/api/runners/assign-bibs', async (req, res) => {
+    try {
+        const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
+        const closed = Boolean((raceSetting && raceSetting.isRegistrationClosed) || isRegistrationClosed);
+        if (!closed) {
+            return res.status(400).json({ error: '접수 마감 후에만 배번을 일괄 부여할 수 있습니다.' });
+        }
+
+        const startBib = Number(req.body?.startBib) > 0 ? Number(req.body.startBib) : 101;
+        const activeSeniorYear = raceSetting?.seniorYear ?? seniorYear;
+
+        const runners = await prisma.trailRunner.findMany({
+            where: { raceYear: currentYear },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
+        });
+
+        const divisionOrder = { '청년부': 1, '장년부': 2, '여성부': 3 };
+        const sorted = [...runners].sort((a, b) => {
+            const divA = getRunnerDivision(a.gender, a.birthYear, activeSeniorYear);
+            const divB = getRunnerDivision(b.gender, b.birthYear, activeSeniorYear);
+            if (divisionOrder[divA] !== divisionOrder[divB]) {
+                return divisionOrder[divA] - divisionOrder[divB];
+            }
+            return Number(a.id) - Number(b.id);
+        });
+
+        let currentBib = startBib;
+        await prisma.$transaction(
+            sorted.map((runner) => {
+                const assignedBib = String(currentBib++);
+                return prisma.trailRunner.update({
+                    where: { id: runner.id },
+                    data: { bibNumber: assignedBib }
+                });
+            })
+        );
+
+        await broadcastPublicRunners();
+        io.emit('runners_changed');
+        res.json({
+            message: `총 ${sorted.length}명의 부문별 배번(${startBib}번부터)이 부여되었습니다.`,
+            assignedCount: sorted.length
+        });
+    } catch (err) {
+        console.error('부문별 배번 부여 실패:', err);
+        res.status(500).json({ error: '부문별 배번 부여 중 오류가 발생했습니다.' });
+    }
+});
+
 // [API] 모든 선수 목록 가져오기
 app.get('/api/runners', async (req, res) => {
     const runners = await prisma.trailRunner.findMany({
         where: { raceYear: currentYear },
-        orderBy: { bibNumber: 'asc' }
+        orderBy: { id: 'asc' }
     });
-    res.json(runners);
+    const enriched = runners.map((r) => ({
+        ...r,
+        division: getRunnerDivision(r.gender, r.birthYear, seniorYear)
+    }));
+    res.json(enriched);
 });
 
 // [API] 선수 정보 수정 (인라인)
@@ -437,11 +499,14 @@ app.post('/api/runners/bulk', async (req, res) => {
 
         const promises = runners.map(runner => {
             const parsedBirthYear = runner.birthYear ? Number(runner.birthYear) : null;
+            const rawBib = runner.bibNumber != null && String(runner.bibNumber).trim() !== ''
+                ? String(runner.bibNumber).trim()
+                : '마감후배정';
             return prisma.trailRunner.upsert({
                 where: {
                     raceYear_bibNumber: {
                         raceYear: currentYear,
-                        bibNumber: String(runner.bibNumber)
+                        bibNumber: rawBib
                     }
                 },
                 update: {
@@ -454,7 +519,7 @@ app.post('/api/runners/bulk', async (req, res) => {
                 },
                 create: {
                     raceYear: currentYear,
-                    bibNumber: String(runner.bibNumber),
+                    bibNumber: rawBib,
                     name: runner.name,
                     gender: runner.gender,
                     birthYear: Number.isNaN(parsedBirthYear) ? null : parsedBirthYear,
@@ -496,7 +561,6 @@ app.get('/api/migrate-to-kst', async (req, res) => {
 io.on('connection', async (socket) => {
     console.log('접속:', socket.id);
 
-    // [변경] 활성화된 RaceSetting 기준으로 최신 adminPw를 조회하여 전달
     const activeSetting = await prisma.raceSetting.findFirst({
         where: { isActive: true },
         orderBy: { year: 'desc' }
@@ -506,10 +570,8 @@ io.on('connection', async (socket) => {
     }
     socket.emit('receive_password', adminPw);
 
-    // 접속 시 현재 설정값 전송
     socket.emit('current_settings', { raceYear: currentYear, isRegistrationClosed, rankLimit, seniorYear, goalRadius, finishLine: FINISH_LINE, printSettings });
 
-    // 1. 접속 시 현재 대회 상태 전송 (이미 출발했는지 확인)
     const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
 
     if (raceSetting && raceSetting.startTime) {
@@ -533,7 +595,6 @@ io.on('connection', async (socket) => {
     socket.emit('update_ui', initialData);
     socket.emit('registered_runners_updated', await getPublicRegisteredRunners());
 
-    // [이벤트] 대회 출발 버튼 클릭 시
     socket.on('start_race', async () => {
         if (isCountingDown) return;
 
@@ -572,7 +633,6 @@ io.on('connection', async (socket) => {
         }, 1000);
     });
 
-    // [이벤트] 전체 기록 리셋 (초기화)
     socket.on('reset_race', async () => {
         try {
             await prisma.raceSetting.update({
@@ -596,7 +656,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [이벤트] 대회 종료 (미완주자 일괄 완주 처리)
     socket.on('finish_race', async () => {
         try {
             const now = getKstDate();
@@ -621,7 +680,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [이벤트] 선수 도착 처리
     socket.on('runner_arrived', async (bibNumber) => {
         try {
             const runner = await prisma.trailRunner.findFirst({
@@ -655,7 +713,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 완주 기록 취소 (음성인식)
     socket.on('cancel_runner_finish', async (bibNumber) => {
         try {
             const runner = await prisma.trailRunner.findFirst({
@@ -682,7 +739,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // 선수가 출발후 30분이 지나서 골인반경 20m 내에 들어오면 자동골인처리
     socket.on('player_location', async (data) => {
         const { bibNumber, lat, lng } = data;
         const runner = await prisma.trailRunner.findFirst({ where: { raceYear: currentYear, bibNumber: String(bibNumber) } });
@@ -713,7 +769,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 선수 SOS 신호 처리
     socket.on('sos_signal', async (data) => {
         const { bibNumber, lat, lng } = data;
         const runner = await prisma.trailRunner.findFirst({ where: { raceYear: currentYear, bibNumber: String(bibNumber) } });
@@ -724,7 +779,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 관리자 거리 설정 변경 이벤트
     socket.on('update_radius', async (newRadius) => {
         goalRadius = Number(newRadius);
         await prisma.raceSetting.update({
@@ -734,7 +788,6 @@ io.on('connection', async (socket) => {
         io.emit('radius_changed', goalRadius);
     });
 
-    // [추가] 골인 지점 변경 이벤트
     socket.on('update_finish_line', async (coords) => {
         FINISH_LINE = coords;
         await prisma.raceSetting.update({
@@ -744,7 +797,6 @@ io.on('connection', async (socket) => {
         io.emit('finish_line_changed', FINISH_LINE);
     });
 
-    // [추가] 대회 설정(순위, 장년기준) 변경 이벤트
     socket.on('update_race_settings', async (data) => {
         if (data.rankLimit) rankLimit = Number(data.rankLimit);
         if (data.seniorYear) seniorYear = Number(data.seniorYear);
@@ -755,12 +807,12 @@ io.on('connection', async (socket) => {
         });
 
         io.emit('settings_changed', { raceYear: currentYear, rankLimit, seniorYear });
+        await broadcastPublicRunners();
 
         const newData = await getRaceData();
         io.emit('update_ui', newData);
     });
 
-    // [추가] 선수 등록 마감/재개 토글 이벤트
     socket.on('set_registration_closed', async (closed) => {
         try {
             isRegistrationClosed = Boolean(closed);
@@ -769,6 +821,7 @@ io.on('connection', async (socket) => {
                 data: { isRegistrationClosed }
             });
             io.emit('registration_status_changed', { isRegistrationClosed });
+            await broadcastPublicRunners();
             console.log(`[등록 상태] ${currentYear}년도 선수 등록이 ${isRegistrationClosed ? '마감' : '재개'}되었습니다.`);
         } catch (err) {
             console.error("등록 상태 변경 실패:", err);
@@ -776,11 +829,9 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 활성 대회 연도 변경 이벤트
     socket.on('change_race_year', async (targetYear) => {
         try {
             const setting = await switchRaceYear(targetYear);
-            // [변경] 전환된 연도의 adminPw도 함께 동기화 전송
             io.emit('receive_password', adminPw);
             io.emit('current_settings', {
                 raceYear: currentYear,
@@ -809,7 +860,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 개별 기록증 출력을 위한 선수 정보 조회
     socket.on('get_runner_info', async (bib) => {
         try {
             const runner = await prisma.trailRunner.findFirst({ where: { raceYear: currentYear, bibNumber: String(bib) } });
@@ -828,12 +878,10 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 인쇄 설정 조회 이벤트
     socket.on('get_print_settings', () => {
         socket.emit('print_settings_res', printSettings);
     });
 
-    // [추가] 인쇄 설정 저장 이벤트 (RaceSetting에 반영)
     socket.on('update_print_settings', async (newSettings) => {
         try {
             printSettings = { ...printSettings, ...newSettings };
@@ -848,7 +896,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    // [추가] 인쇄 설정 기본값 초기화 이벤트
     socket.on('reset_print_settings', async () => {
         try {
             printSettings = { ...DEFAULT_PRINT_SETTINGS, input_year: currentYear };

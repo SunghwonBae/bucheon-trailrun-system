@@ -6,8 +6,6 @@
     <title>부천트라이 산악마라톤대회 관리자페이지</title>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <script src="/socket.io/socket.io.js"></script>
-    <!-- Google Maps API: YOUR_API_KEY 부분을 실제 발급받은 키로 변경해야 지도가 보입니다. -->
-    <!--<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAXNCrPrwPfVgDHDLiumDwjYbkpV7UGRDE&callback=initMap"></script>-->
     <style>
         body { font-family: sans-serif; padding: 20px; }
         .controls { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -25,6 +23,7 @@
         }
         .btn-excel { background: #27ae60; }
         .btn-add { background: #16a085; }
+        .btn-assign { background: #2980b9; }
         .btn-template { background: #34495e; }
         .btn-upload { background: #9b59b6; }
         .btn-reset { background: #e74c3c; }
@@ -37,7 +36,6 @@
             body { padding: 10px; }
             h1 { font-size: 1.1rem; margin-bottom: 15px; }
             
-            /* 컨트롤 패널 세로 정렬 */
             .controls { flex-direction: column; align-items: stretch; gap: 10px; }
             .controls > button, .controls > div { width: 100%; margin: 0; }
             .controls > div { 
@@ -46,7 +44,6 @@
             }
             .controls input, .controls select, .controls label { width: 100%; box-sizing: border-box; margin: 5px 0; text-align: center; }
             
-            /* 테이블 가로 스크롤 처리 */
             #runnerTable { display: block; overflow-x: auto; white-space: nowrap; }
             th, td { padding: 8px 5px; font-size: 0.9rem; }
             .btn { padding: 12px; font-size: 1rem; }
@@ -94,16 +91,15 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* [추가] 지도 마커 라벨 스타일 (배경색 적용) */
         .runner-label {
-            background-color: rgba(255, 255, 255, 0.9); /* 흰색 배경 (약간 투명) */
-            border: 1px solid #3498db; /* 테두리 */
-            border-radius: 4px; /* 둥근 모서리 */
-            padding: 3px 6px; /* 내부 여백 */
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid #3498db;
+            border-radius: 4px;
+            padding: 3px 6px;
             font-size: 12px;
             font-weight: bold;
             color: #2c3e50;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* 그림자 */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
         }
     </style>
 </head>
@@ -114,6 +110,7 @@
         <button class="btn btn-home" onclick="location.href='/'">🏠 전광판으로</button>
         <button class="btn btn-add" onclick="addNewRow()">➕ 선수추가</button>
         <button id="toggleRegBtn" class="btn" onclick="toggleRegistration()" style="background: #d35400;">🔒 등록마감</button>
+        <button class="btn btn-assign" onclick="assignBibsByDivision()">🏷️ 부문별 배번일괄부여</button>
         <button class="btn btn-excel" onclick="downloadExcel()">📊 전체목록 액셀다운로드</button>
         <button class="btn btn-template" onclick="downloadTemplate()">📥 업로드템플릿다운</button>
     
@@ -140,33 +137,22 @@
             </select>
             <input type="number" id="seniorYearInput" onchange="updateSettings()" style="width: 60px; padding: 8px; text-align: center;" placeholder="년도">
             <span style="font-size: 0.8rem; color: #666;">년생까지 장년</span>
-
-            <!-- <span style="margin-left: 10px; border-left: 1px solid #ccc; padding-left: 10px;">📡 반경:</span>
-            <select id="radiusSelect" onchange="updateRadius()" style="padding: 8px; border-radius: 5px; border: 1px solid #ccc;">
-                <option value="10">10m</option>
-                <option value="20" selected>20m</option>
-                <option value="30">30m</option>
-                <option value="40">40m</option>
-                <option value="50">50m</option>
-            </select> -->
         </div>
     </div>
-
-    <!-- 지도 영역 -->
-    <!-- <div id="map"></div> -->
 
     <table id="runnerTable">
         <thead>
             <tr>
-                <th onclick="sortTable(0)" style="width: 70px;">배번 <span id="sort-icon-0">↕</span></th>
-                <th onclick="sortTable(1)">이름 <span id="sort-icon-1">↕</span></th>
-                <th onclick="sortTable(2)" style="width: 50px;">성별 <span id="sort-icon-2">↕</span></th>
-                <th onclick="sortTable(3)" style="width: 80px;">년생 <span id="sort-icon-3">↕</span></th>
-                <th onclick="sortTable(4)">소속 <span id="sort-icon-4">↕</span></th>
-                <th onclick="sortTable(5)">연락 <span id="sort-icon-5">↕</span></th>
-                <th onclick="sortTable(6)">입금 <span id="sort-icon-6">↕</span></th>
-                <th onclick="sortTable(7)">기록 <span id="sort-icon-7">↕</span></th>
-                <th onclick="sortTable(8)">기록증 <span id="sort-icon-8">↕</span></th>
+                <th onclick="sortTable(0)" style="width: 95px;">배번 <span id="sort-icon-0">↕</span></th>
+                <th onclick="sortTable(1)" style="width: 80px;">부문 <span id="sort-icon-1">↕</span></th>
+                <th onclick="sortTable(2)">이름 <span id="sort-icon-2">↕</span></th>
+                <th onclick="sortTable(3)" style="width: 50px;">성별 <span id="sort-icon-3">↕</span></th>
+                <th onclick="sortTable(4)" style="width: 80px;">년생 <span id="sort-icon-4">↕</span></th>
+                <th onclick="sortTable(5)">소속 <span id="sort-icon-5">↕</span></th>
+                <th onclick="sortTable(6)">연락 <span id="sort-icon-6">↕</span></th>
+                <th onclick="sortTable(7)">입금 <span id="sort-icon-7">↕</span></th>
+                <th onclick="sortTable(8)">기록 <span id="sort-icon-8">↕</span></th>
+                <th onclick="sortTable(9)">기록증 <span id="sort-icon-9">↕</span></th>
                 <th>관리</th>
             </tr>
         </thead>
@@ -203,6 +189,7 @@
         const socket = io();
         let activeRaceYear = null;
         let isRegistrationClosed = false;
+        let currentSeniorYear = 1978;
 
         function updateRegistrationButton(closed) {
             isRegistrationClosed = Boolean(closed);
@@ -225,12 +212,19 @@
             const yearInput = document.getElementById('raceYearInput');
             if (yearInput) yearInput.value = activeRaceYear;
         }
-        // 구글 지도 관련 변수 및 함수
-        let map, marker;
-        let runnerMarkers = {}; // [추가] 선수 마커 관리 객체
-        let savedFinishLine = { lat: 37.503, lng: 126.795 }; // 기본값
 
-        // [추가] 커스텀 UI 헬퍼 함수들
+        function getDivision(runner) {
+            if (runner.division) return runner.division;
+            if (runner.gender === '여') return '여성부';
+            const birth = Number(runner.birthYear);
+            if (!Number.isNaN(birth) && birth <= currentSeniorYear) return '장년부';
+            return '청년부';
+        }
+
+        let map, marker;
+        let runnerMarkers = {};
+        let savedFinishLine = { lat: 37.503, lng: 126.795 };
+
         function showToast(msg) {
             const el = document.getElementById('toastMessage');
             el.innerText = msg;
@@ -265,103 +259,20 @@
             alertCallback = null;
         }
 
-        function initMap() {
-            map = new google.maps.Map(document.getElementById("map"), {
-                zoom: 17,
-                center: savedFinishLine,
-            });
-
-            marker = new google.maps.Marker({
-                position: savedFinishLine,
-                map: map,
-                title: "골인 지점",
-                draggable: true // 마커 드래그 가능
-            });
-
-            // 지도 클릭 시
-            map.addListener("click", (e) => {
-                updateMarkerPosition(e.latLng.lat(), e.latLng.lng());
-            });
-
-            // 마커 드래그 종료 시
-            marker.addListener("dragend", (e) => {
-                updateMarkerPosition(e.latLng.lat(), e.latLng.lng());
-            });
-        }
-
-        // [추가] DB의 가짜 UTC 시간을 진짜 로컬 시간으로 변환해주는 함수
         function getRealTime(dbDateString) {
             if (!dbDateString) return null;
             return new Date(new Date(dbDateString).getTime() - 9 * 60 * 60 * 1000);
         }
 
-        // [추가] 선수 위치 업데이트 처리
-        socket.on('update_runner_map', (data) => {
-            if (!map) return;
-
-            const pos = { lat: data.lat, lng: data.lng };
-            
-            if (runnerMarkers[data.bibNumber]) {
-                // 기존 마커 이동
-                runnerMarkers[data.bibNumber].setPosition(pos);
-            } else {
-                // 새 마커 생성 (파란색 아이콘 등 구별 가능하게 설정 가능)
-                const newMarker = new google.maps.Marker({
-                    position: pos,
-                    map: map,
-                    optimized: false, // [중요] CSS 클래스 적용을 위해 최적화 끄기
-                    // [변경] 마우스 오버 없이 항상 텍스트 표시 (label 사용)
-                    label: {
-                        text: `${data.name} (${data.bibNumber})`,
-                        className: "runner-label" // CSS 클래스 적용
-                    },
-                    icon: {
-                        path: google.maps.SymbolPath.CIRCLE,
-                        scale: 5,
-                        fillColor: "#3498db",
-                        fillOpacity: 1,
-                        strokeWeight: 1,
-                        labelOrigin: new google.maps.Point(0, -5) // 배경 박스 크기 고려하여 위치 조정
-                    }
-                });
-                runnerMarkers[data.bibNumber] = newMarker;
-            }
-        });
-
-        // [추가] SOS 알림 수신 시 지도 이동 및 경고
-        socket.on('sos_alert', (data) => {
-            showAlert(`🚨${data.name}:${data.phone}(${data.bibNumber})구조요청`);
-            if (map) {
-                const pos = { lat: data.lat, lng: data.lng };
-                map.setCenter(pos);
-                map.setZoom(19);
-                
-                // SOS 마커 (빨간색)
-                new google.maps.Marker({
-                    position: pos,
-                    map: map,
-                    title: "SOS 요청 위치",
-                    animation: google.maps.Animation.BOUNCE
-                });
-            }
-        });
-
-        function updateMarkerPosition(lat, lng) {
-            showConfirm("이 위치를 골인 지점으로 설정하시겠습니까?", () => {
-                socket.emit('update_finish_line', { lat, lng });
-            }, () => {
-                marker.setPosition(savedFinishLine); // 취소 시 원래 위치로 복귀
-            });
-        }
-
-        // 초기 설정값 수신 및 동기화
         socket.on('current_settings', (data) => {
             if(data.raceYear) applyRaceYear(data.raceYear);
             if(typeof data.isRegistrationClosed === 'boolean') updateRegistrationButton(data.isRegistrationClosed);
             if(data.rankLimit) document.getElementById('rankLimitSelect').value = data.rankLimit;
-            if(data.seniorYear) document.getElementById('seniorYearInput').value = data.seniorYear;
-            //if(data.goalRadius) document.getElementById('radiusSelect').value = data.goalRadius;
-            if(data.finishLine) updateMapLocation(data.finishLine);
+            if(data.seniorYear) {
+                currentSeniorYear = Number(data.seniorYear);
+                document.getElementById('seniorYearInput').value = data.seniorYear;
+            }
+            if(data.finishLine) savedFinishLine = data.finishLine;
         });
 
         socket.on('settings_changed', (data) => {
@@ -369,24 +280,19 @@
             if(data.raceYear) applyRaceYear(data.raceYear);
             if(typeof data.isRegistrationClosed === 'boolean') updateRegistrationButton(data.isRegistrationClosed);
             if(data.rankLimit) document.getElementById('rankLimitSelect').value = data.rankLimit;
-            if(data.seniorYear) document.getElementById('seniorYearInput').value = data.seniorYear;
+            if(data.seniorYear) {
+                currentSeniorYear = Number(data.seniorYear);
+                document.getElementById('seniorYearInput').value = data.seniorYear;
+            }
             if(yearChanged) fetchRunners();
+            else renderTable(runnersData);
         });
 
         socket.on('registration_status_changed', (data) => {
             updateRegistrationButton(data.isRegistrationClosed);
+            renderTable(runnersData);
         });
 
-        socket.on('radius_changed', (val) => {
-            //document.getElementById('radiusSelect').value = val;
-        });
-
-        socket.on('finish_line_changed', (pos) => {
-            updateMapLocation(pos);
-            showToast("골인 지점이 변경되었습니다.");
-        });
-
-        // [추가] 서버로부터 카운트다운 수신
         socket.on('countdown', (count) => {
             const overlay = document.getElementById('countdownOverlay');
             const num = document.getElementById('countdownNumber');
@@ -405,18 +311,9 @@
             }
         });
 
-        // [추가] UI 업데이트 수신 시 목록 갱신 및 에러 메시지 처리
         socket.on('update_ui', () => fetchRunners());
         socket.on('runners_changed', () => fetchRunners());
         socket.on('error_msg', (msg) => showToast(msg));
-
-        function updateMapLocation(pos) {
-            savedFinishLine = pos;
-            if (map && marker) {
-                map.setCenter(pos);
-                marker.setPosition(pos);
-            }
-        }
 
         function updateSettings() {
             const rankLimit = document.getElementById('rankLimitSelect').value;
@@ -436,6 +333,30 @@
             });
         }
 
+        function assignBibsByDivision() {
+            if (!isRegistrationClosed) {
+                return showAlert("접수 마감 후에만 부문별 배번을 일괄 부여할 수 있습니다. 먼저 [등록마감]을 진행해주세요.");
+            }
+            showConfirm("등록된 선수들에게 부문(청년부 → 장년부 → 여성부)별로 배번(101번부터)을 일괄 부여하시겠습니까?", async () => {
+                try {
+                    const res = await fetch('/api/runners/assign-bibs', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ startBib: 101 })
+                    });
+                    const result = await res.json();
+                    if (!res.ok) {
+                        return showAlert(result.error || "배번 일괄 부여에 실패했습니다.");
+                    }
+                    showAlert(result.message || "부문별 배번이 부여되었습니다.");
+                    fetchRunners();
+                } catch (err) {
+                    console.error(err);
+                    showAlert("배번 일괄 부여 중 오류가 발생했습니다.");
+                }
+            });
+        }
+
         function changeRaceYear() {
             const nextYear = Number(document.getElementById('raceYearInput').value);
             if (!Number.isInteger(nextYear) || nextYear < 2000 || nextYear > 2100) {
@@ -450,37 +371,21 @@
             });
         }
 
-        function updateRadius() {
-            const val = document.getElementById('radiusSelect').value;
-            socket.emit('update_radius', val);
-            showToast("반경 설정이 변경되었습니다.");
-        }
-
-        // 1. 직접 접속 차단 로직 (페이지 최상단)
         if (localStorage.getItem('admin_access') !== 'granted') {
             showAlert("잘못된 접근입니다. 메인 페이지에서 비밀번호를 입력하세요.", () => {
                 location.href = '/';
             });
         }
 
-        // 시간 포맷 함수 (HH:mm:ss)
-        // function formatTime(dateStr, startTimeStr) {
-        //     if (!dateStr || !startTimeStr) return "-";
-        //     const diff = new Date(dateStr) - new Date(startTimeStr);
-        //     if (diff < 0) return "-";
-        //     return new Date(diff).toISOString().substr(11, 8);
-        // }
-        // [수정 후] getRealTime 적용
         function formatTime(finish, start) {
             if (!finish || !start) return "-";
-            const diff = getRealTime(finish) - getRealTime(start); // [변경]
+            const diff = getRealTime(finish) - getRealTime(start);
             const d = new Date(diff);
             return d.toISOString().substr(11, 8);
         }
 
         let runnersData = [];
 
-        // 데이터 불러오기
         async function fetchRunners() {
             const res = await fetch('/api/runners');
             runnersData = await res.json();
@@ -490,18 +395,21 @@
         function renderTable(data) {
             const tbody = document.getElementById('runnerList');
             
-            // [수정] 입력 중인 신규 행(new-runner-row)은 유지하기 위해 잠시 대피
             const newRows = tbody.querySelectorAll('.new-runner-row');
             const fragment = document.createDocumentFragment();
             newRows.forEach(row => fragment.appendChild(row));
 
             tbody.innerHTML = '';
-            tbody.appendChild(fragment); // 대피시켰던 신규 행 복구
+            tbody.appendChild(fragment);
 
             data.forEach(r => {
                 const recordStr = formatTime(r.finishTime, r.startTime);
+                const divisionLabel = getDivision(r);
+                const bibDisplayValue = !isRegistrationClosed ? '[마감후배정]' : (r.bibNumber || '[마감후배정]');
+
                 const row = `<tr id="row-${r.id}">
-                    <td><input type="text" value="${r.bibNumber}" onchange="updateField(${r.id}, 'bibNumber', this.value)"></td>
+                    <td><input type="text" value="${bibDisplayValue}" onchange="updateField(${r.id}, 'bibNumber', this.value)"></td>
+                    <td><strong>${divisionLabel}</strong></td>
                     <td><input type="text" value="${r.name || ''}" onchange="updateField(${r.id}, 'name', this.value)"></td>
                     <td><input type="text" value="${r.gender || ''}" onchange="updateField(${r.id}, 'gender', this.value)"></td>
                     <td><input type="number" value="${r.birthYear || ''}" onchange="updateField(${r.id}, 'birthYear', this.value)"></td>
@@ -533,7 +441,6 @@
             });
         }
 
-        // 인라인 수정 함수
         async function updateField(id, field, value) {
             const body = {};
             body[field] = field === 'birthYear' ? Number(value) : value;
@@ -544,19 +451,17 @@
                 body: JSON.stringify(body)
             });
             showToast("선수 정보가 수정되었습니다.");
+            if (field === 'gender' || field === 'birthYear') {
+                fetchRunners();
+            }
         }
 
-        // 기록증 인쇄 및 카운트 업데이트 함수
         async function printCertificate(id, bib) {
-            // 1. 카운트 증가 요청
             const res = await fetch(`/api/runners/${id}/print`, { method: 'POST' });
             const result = await res.json();
             
-            // 2. 화면의 카운트 즉시 업데이트
             document.getElementById(`print-count-${id}`).innerText = result.printCount;
 
-            // 3. 기록증 인쇄 팝업 창 열기
-            // 설정 패널과 A4 미리보기를 위해 적절한 크기로 팝업을 엽니다.
             const width = 1000;
             const height = 900;
             const left = (window.screen.width - width) / 2;
@@ -566,7 +471,6 @@
                 `width=${width},height=${height},top=${top},left=${left},scrollbars=yes,resizable=yes`);
         }
 
-        // [추가] 기록증 인쇄 양식 설정 단독 팝업 열기
         function openCertConfig() {
             const width = 1000;
             const height = 900;
@@ -576,14 +480,12 @@
                 `width=${width},height=${height},top=${top},left=${left},scrollbars=yes,resizable=yes`);
         }
 
-        // [추가] 완주 기록 취소 요청
         function cancelFinish(bib) {
             showConfirm(`${bib}번 선수의 완주 기록을 삭제하시겠습니까?`, () => {
                 socket.emit('cancel_runner_finish', bib);
             });
         }
 
-        // 기록 초기화 (3가지 칼럼 통합 삭제)
         async function resetAllRecords() {
             showConfirm("모든 선수의 출발, 도착(수동/자동) 기록을 삭제하시겠습니까?", async () => {
                 await fetch('/api/runners/reset-records', { method: 'POST' });
@@ -592,10 +494,9 @@
             });
         }
 
-        // 1. 업로드용 템플릿 다운로드 함수
         function downloadTemplate() {
             const templateData = [
-                { bibNumber: "101", name: "홍길동", gender: "남", birthYear: 1980, affiliation: "부천트라이", phone: "010-1234-5678", paymentStatus: "N" }
+                { bibNumber: "마감후배정", name: "홍길동", gender: "남", birthYear: 1980, affiliation: "부천트라이", phone: "010-1234-5678", paymentStatus: "N" }
             ];
             const worksheet = XLSX.utils.json_to_sheet(templateData);
             const workbook = XLSX.utils.book_new();
@@ -603,7 +504,6 @@
             XLSX.writeFile(workbook, "runner_template.xlsx");
         }
 
-        // 2. 엑셀 파일 읽기 및 서버 전송
         function uploadExcel(input) {
             const file = input.files[0];
             if (!file) return;
@@ -617,7 +517,7 @@
                 const sheetName = workbook.SheetNames[0];
                 const json = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
 
-                showConfirm(`${json.length}명의 데이터를 등록하시겠습니까? (배번 중복 시 기존 정보가 업데이트됩니다.)`, async () => {
+                showConfirm(`${json.length}명의 데이터를 등록하시겠습니까?`, async () => {
                     try {
                         const response = await fetch('/api/runners/bulk', {
                             method: 'POST',
@@ -626,24 +526,23 @@
                         });
                         const result = await response.json();
                         showAlert(result.message);
-                        fetchRunners(); // 목록 새로고침
+                        fetchRunners();
                     } catch (err) {
                         showAlert("업로드 실패: 데이터 형식을 확인해주세요.");
                     }
                 });
-                input.value = ''; // 파일 입력 초기화
+                input.value = '';
             };
             reader.readAsArrayBuffer(file);
         }
 
-        // 엑셀 다운로드
         function downloadExcel() {
             const exportData = runnersData.map(r => ({
-                "배번": r.bibNumber,
+                "배번": !isRegistrationClosed ? "[마감후배정]" : r.bibNumber,
+                "부문": getDivision(r),
                 "이름": r.name,
                 "성별": r.gender,
                 "출생년도": r.birthYear,
-                // [수정] formatTime 결과 뒤에 공백(" ")을 덧붙여 엑셀의 자동 시간/날짜 변환을 방지합니다.
                 "기록": formatTime(r.finishTime, r.startTime) + " ",
                 "연락처": r.phone,
                 "소속": r.affiliation,
@@ -656,12 +555,10 @@
             XLSX.writeFile(workbook, `${filePrefix}trail_runners_final.xlsx`);
         }
 
-        // 테이블 정렬
         let currentSortCol = -1;
         let currentSortAsc = true;
 
         function sortTable(n) {
-            // 정렬 방향 및 컬럼 설정
             if (currentSortCol === n) {
                 currentSortAsc = !currentSortAsc;
             } else {
@@ -669,8 +566,7 @@
                 currentSortAsc = true;
             }
 
-            // 헤더 아이콘 업데이트
-            for (let i = 0; i <= 8; i++) {
+            for (let i = 0; i <= 9; i++) {
                 const iconSpan = document.getElementById(`sort-icon-${i}`);
                 if (iconSpan) {
                     iconSpan.innerText = (i === n) ? (currentSortAsc ? '▲' : '▼') : '↕';
@@ -679,15 +575,20 @@
             }
 
             const sorted = [...runnersData].sort((a, b) => {
-                const fields = ['bibNumber', 'name', 'gender', 'birthYear', 'affiliation', 'phone', 'paymentStatus', 'finishTime', 'printCount'];
+                if (n === 1) {
+                    const divA = getDivision(a);
+                    const divB = getDivision(b);
+                    return currentSortAsc ? divA.localeCompare(divB, 'ko') : divB.localeCompare(divA, 'ko');
+                }
+
+                const fields = ['bibNumber', 'division', 'name', 'gender', 'birthYear', 'affiliation', 'phone', 'paymentStatus', 'finishTime', 'printCount'];
                 let valA = a[fields[n]];
                 let valB = b[fields[n]];
                 
                 if (valA == null) valA = '';
                 if (valB == null) valB = '';
                 
-                // 숫자 비교 (배번, 출생년도, 인쇄수)
-                if (n === 0 || n === 3 || n === 8) {
+                if (n === 0 || n === 4 || n === 9) {
                     valA = Number(valA);
                     valB = Number(valB);
                 }
@@ -699,14 +600,14 @@
             renderTable(sorted);
         }
 
-        // [기능] 신규 선수 행 추가
         function addNewRow() {
             const tbody = document.getElementById('runnerList');
             const tr = document.createElement('tr');
-            tr.className = 'new-runner-row'; // [수정] 신규 행 식별 클래스 추가
-            tr.style.background = "#e8f8f5"; // 신규 행 강조 색상
+            tr.className = 'new-runner-row';
+            tr.style.background = "#e8f8f5";
             tr.innerHTML = `
-                <td><input type="text" placeholder="배번" class="new-bib"></td>
+                <td><input type="text" value="마감후배정" placeholder="배번" class="new-bib"></td>
+                <td>-</td>
                 <td><input type="text" placeholder="이름" class="new-name"></td>
                 <td><input type="text" placeholder="성별" class="new-gender"></td>
                 <td><input type="number" placeholder="년도" class="new-birth"></td>
@@ -726,16 +627,15 @@
                     <button onclick="this.closest('tr').remove()" class="btn" style="background:#95a5a6; padding:5px 10px; font-size:0.8rem;">❌ 취소</button>
                 </td>
             `;
-            tbody.prepend(tr); // 최상단에 추가
+            tbody.prepend(tr);
         }
 
-        // [기능] 신규 선수 저장
         async function saveNewRunner(btn) {
             const tr = btn.closest('tr');
-            const bib = tr.querySelector('.new-bib').value;
+            const bib = tr.querySelector('.new-bib').value || '마감후배정';
             const name = tr.querySelector('.new-name').value;
 
-            if(!bib || !name) return showToast("배번과 이름은 필수입니다.");
+            if(!name) return showToast("이름은 필수입니다.");
 
             const newRunner = {
                 bibNumber: bib,
@@ -748,34 +648,29 @@
             };
 
             try {
-                // 기존 Bulk API 재사용 (배열로 전송)
-                const response = await fetch('/api/runners/bulk', {
+                await fetch('/api/runners/bulk', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify([newRunner])
                 });
-                const result = await response.json();
                 showToast("저장되었습니다.");
-                tr.remove(); // 입력 행 삭제
-                fetchRunners(); // 목록 갱신
+                tr.remove();
+                fetchRunners();
             } catch (err) {
                 console.error(err);
-                showAlert("저장 실패: 배번 중복 등을 확인해주세요.");
+                showAlert("저장 실패: 입력값을 확인해주세요.");
             }
         }
 
-        // [추가] 선수 삭제 함수
         function deleteRunner(id) {
             showConfirm("정말 삭제하시겠습니까?", async () => {
                 try {
                     await fetch(`/api/runners/${id}`, { method: 'DELETE' });
                     showToast("삭제되었습니다.");
                     
-                    // [변경] 전체 리로드 대신 해당 행만 삭제
                     const row = document.getElementById(`row-${id}`);
                     if (row) row.remove();
                     
-                    // 데이터 배열에서도 제거 (정렬 시 재등장 방지)
                     runnersData = runnersData.filter(r => r.id !== id);
                 } catch (err) {
                     console.error(err);

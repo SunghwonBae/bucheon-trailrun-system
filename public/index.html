@@ -82,7 +82,7 @@
             #timerDisplay { font-size: 3.2rem; }
             .timer-box { padding: 20px; }
             .rank-card { min-width: 100%; margin-bottom: 10px; }
-            th, td { padding: 8px 4px; font-size: 0.9rem; } /* 폰트 크기 유지 */
+            th, td { padding: 8px 4px; font-size: 0.9rem; }
             
             /* 버튼을 2열로 배치하여 터치 영역 확보 */
             .timer-box > div:last-child {
@@ -169,35 +169,22 @@
         <div class="info-text">경과 시간</div>
         <div id="timerDisplay">READY</div>
         <div id="startTimeInfo" class="info-text">[관리자는 관리자설정 버튼으로 로그인부탁드립니다.]</div>
-        <!-- <div id="startTimeInfo" class="info-text">[선수들은 GPX동의를 해주시고 관리자는 관리자설정 버튼으로 로그인부탁드립니다.]</div> -->
         
         <div style="margin-top: 15px;">
-            <!-- <button id="playerBtn" onclick="location.href='/player.html'">📱 선수GPX동의</button> -->
             <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
             <button id="infoBtn" onclick="openRaceInfo()">📋 대회요강</button>
             <button id="startBtn" onclick="startRace()" style="display: none;">🔫 대회 출발</button>
-            <!-- <button id="resetBtn" onclick="resetRace()" style="display: none;">🔄 전체 초기화</button> -->
             <button id="goAdminBtn" onclick="goToAdmin()">⚙️ 관리자 설정</button>
             <button id="logoutBtn" onclick="logoutAdmin()" style="display: none;">🔓 관리자 로그아웃</button>
             <button id="finishBtn" onclick="finishRace()" style="display: none;">🏁 대회 종료</button>
         </div>
     </div>
 
-    <!-- <div class="input-box" style="margin-top:10px; background:#fff3cd;">
-        <strong>📡 GPX인식 자동골인 반경: </strong>
-        <span id="currentRadiusInfo" style="font-weight:bold; color:#2c3e50;">20m</span>
-    </div> -->
-
     <div id="finishBibInput" class="input-box" style="display: none;">
         <h3>🏁 완주배번 입력후 Enter</h3>
         <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
             <input type="number" id="bibInput" inputmode="numeric" placeholder="000">
-            <!-- <button id="micBtn" style="font-size: 1.5rem; padding: 10px; border-radius: 50%; border: none; background: #bdc3c7; cursor: pointer;" title="음성인식 켜기/끄기">🎤</button> -->
         </div>
-        <!-- <div id="voiceStatus" style="font-size: 0.9rem; color: #e74c3c; margin-top: 5px; min-height: 1.2em; font-weight: bold;"></div>
-        <p style="font-size: 0.85rem; color: #555; margin-top: 10px; line-height: 1.4; word-break: keep-all;">
-            [음성인식 골인은 마이크 버튼을 클릭한 후 "101번 완주"로 완주처리하고, 잘못된 음성인식이나 실수한것 지울때는 "101번 취소"로 합니다.]
-        </p> -->
     </div>
 
     <div class="container">
@@ -213,6 +200,7 @@
                         <tr>
                             <th>번호</th>
                             <th>배번</th>
+                            <th>부문</th>
                             <th>이름</th>
                             <th>성별</th>
                             <th>소속</th>
@@ -259,7 +247,6 @@
                                 <th>배번</th>
                                 <th>이름</th>
                                 <th>공식 기록 (심판)</th>
-                                <!-- <th>자동 기록 (GPX)</th> -->
                             </tr>
                         </thead>
                         <tbody id="allFinishedList"></tbody>
@@ -331,7 +318,8 @@
                     <input type="tel" id="regPhone" placeholder="010-1234-5678" required>
                 </div>
                 <div class="reg-note">
-                    ※ 배번은 자동 부여되며, 연락처는 공개 명단에 표시되지 않습니다.
+                    ※ 배번은 접수마감후 일괄발표합니다.<br>
+                    ※ 연락처는 공개 명단에 표시되지 않습니다.
                 </div>
                 <div class="custom-modal-btns">
                     <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeRegisterModal()">취소</button>
@@ -356,16 +344,15 @@
     <script>
         const socket = io();
         let raceStartTime = null;
-        let raceFinishTime = null; // [추가] 대회 종료 시간
+        let raceFinishTime = null;
         let timerInterval = null;
         let isRegistrationClosed = false;
         let isRaceStarted = false;
+        let currentSeniorYear = 1978;
 
-        // [추가] 오디오 효과음 (Web Audio API)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         
         function playBeep(type) {
-            // 브라우저 정책상 사용자 인터랙션이 없으면 소리가 안 날 수 있음 (resume 시도)
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
             }
@@ -377,14 +364,12 @@
             gain.connect(audioCtx.destination);
 
             if (type === 'count') {
-                // 삑 (짧고 높은음)
                 osc.frequency.setValueAtTime(880, audioCtx.currentTime); 
                 gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
                 osc.start();
                 osc.stop(audioCtx.currentTime + 0.1);
             } else if (type === 'start') {
-                // 빵 (출발 신호)
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(440, audioCtx.currentTime);
                 gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
@@ -394,20 +379,17 @@
             }
         }
 
-        // [자동 설정] 서버에서 활성 대회 연도 수신 시 적용
         function applyRaceYear(year) {
             if (!year) return;
             document.title = `${year} 부천트라이 산악마라톤대회`;
             document.getElementById('raceTitle').innerText = `🏃${year} 부천트라이 산악마라톤대회`;
         }
 
-        // [보안] 관리자 비밀번호 (서버에서 수신)
         let adminPassword = "20260321"; 
         socket.on('receive_password', (pw) => {
              adminPassword = pw;
         });
 
-        // [UI] 관리자 권한 확인 (로그인 후 finishBibInput 표시)
         const isAdmin = localStorage.getItem('admin_access') === 'granted';
         if (isAdmin) {
             document.getElementById('finishBibInput').style.display = 'block';
@@ -415,7 +397,6 @@
                 document.getElementById('startBtn').style.display = 'inline-block';
             }
             document.getElementById('logoutBtn').style.display = 'inline-block';
-            //document.getElementById('resetBtn').style.display = 'inline-block';
             if(raceFinishTime==null){
                 if(raceStartTime){
                     document.getElementById('finishBtn').style.display = 'inline-block';
@@ -425,11 +406,9 @@
             document.getElementById('finishBibInput').style.display = 'none';
             document.getElementById('startBtn').style.display = 'none';
             document.getElementById('logoutBtn').style.display = 'none';
-            //document.getElementById('resetBtn').style.display = 'none';
             document.getElementById('finishBtn').style.display = 'none';
         }
 
-        // [추가] 커스텀 UI 헬퍼 함수들
         function showToast(msg) {
             const container = document.getElementById('toastContainer');
             const el = document.createElement('div');
@@ -484,12 +463,8 @@
             promptCallback = null;
         }
 
-
-
-        // 1. 대회 출발
         function startRace() {
             const triggerStart = () => {
-                // 로컬 카운트다운 대신 서버에 시작 요청을 바로 전송 (서버가 카운트다운 방송)
                 socket.emit('start_race');
             };
 
@@ -506,7 +481,6 @@
             });
         }
 
-        // [추가] 서버로부터 카운트다운 수신 (모든 클라이언트 동기화)
         socket.on('countdown', (count) => {
             const overlay = document.getElementById('countdownOverlay');
             const num = document.getElementById('countdownNumber');
@@ -521,7 +495,6 @@
             }
         });
 
-        // 관리자 페이지 이동 시 비번 확인 및 토큰 부여
         function goToAdmin() {
             if (localStorage.getItem('admin_access') === 'granted') {
                 location.href = '/admin.html';
@@ -529,7 +502,6 @@
             }
             showPrompt("관리자 페이지 비밀번호를 입력하세요.", (password) => {
                 if (password === adminPassword) {
-                    // 간단한 세션 토큰 역할을 할 값을 로컬 스토리지에 저장
                     localStorage.setItem('admin_access', 'granted');
                     location.href = '/admin.html';
                 } else if (password !== null) {
@@ -538,13 +510,11 @@
             });
         }
 
-        // 관리자 로그아웃
         function logoutAdmin() {
             localStorage.removeItem('admin_access');
             location.reload();
         }
 
-        // 대회 종료
         function finishRace() {
             if (raceFinishTime) {
                 showToast("이미 종료되었습니다.");
@@ -561,14 +531,13 @@
                 if (password === adminPassword) {
                     if (timerInterval) clearInterval(timerInterval);
                     document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
-                    socket.emit('finish_race'); // 서버에 미완주자 일괄 처리 요청
+                    socket.emit('finish_race');
                 } else if (password !== null) {
                     showToast("비밀번호가 틀렸습니다.");
                 }
             });
         }
 
-        // 리셋 함수
         function resetRace() {
             showConfirm("⚠️ 경고: 모든 선수의 출발 및 도착 기록이 삭제됩니다. 정말 초기화하시겠습니까?", () => {
                 if (localStorage.getItem('admin_access') === 'granted') {
@@ -576,7 +545,7 @@
                     return;
                 }
                 showPrompt("관리자 비밀번호를 입력하세요", (password) => {
-                    if(password === adminPassword) { // 간단한 보안 장치
+                    if(password === adminPassword) {
                         socket.emit('reset_race');
                     } else if (password !== null) {
                         showToast("비밀번호가 틀렸습니다.");
@@ -585,7 +554,6 @@
             });
         }
 
-        // [추가] 선수 등록 / 대회요강 모달 및 버튼 제어
         function updateBoardModeUI() {
             const regBtn = document.getElementById('registerBtn');
             const regSection = document.getElementById('registrationSection');
@@ -672,15 +640,9 @@
                 isRegistrationClosed = data.isRegistrationClosed;
                 updateBoardModeUI();
             }
-            //if(data.goalRadius) document.getElementById('currentRadiusInfo').innerText = `${data.goalRadius}m`;
             if(data.seniorYear) updateYearDisplay(data.seniorYear);
         });
 
-        socket.on('radius_changed', (val) => {
-            //document.getElementById('currentRadiusInfo').innerText = `${val}m`;
-        });
-
-        // [추가] 설정 변경 실시간 반영
         socket.on('settings_changed', (data) => {
             if(data.raceYear) applyRaceYear(data.raceYear);
             if(typeof data.isRegistrationClosed === 'boolean') {
@@ -701,65 +663,63 @@
         });
 
         function updateYearDisplay(year) {
+            currentSeniorYear = Number(year);
             const yy = String(year).slice(-2);
-            const nextYy = String(year + 1).slice(-2);
+            const nextYy = String(Number(year) + 1).slice(-2);
             document.getElementById('seniorYearText').innerText = `~${yy}년`;
             document.getElementById('juniorYearText').innerText = `${nextYy}년~`;
         }
 
-        // [추가] DB의 가짜 UTC 시간을 진짜 로컬 시간으로 변환해주는 함수
+        function inferDivision(runner) {
+            if (runner.division) return runner.division;
+            if (runner.gender === '여') return '여성부';
+            const birth = Number(runner.birthYear);
+            if (!Number.isNaN(birth) && birth <= currentSeniorYear) return '장년부';
+            return '청년부';
+        }
+
         function getRealTime(dbDateString) {
             if (!dbDateString) return null;
             return new Date(new Date(dbDateString).getTime() - 9 * 60 * 60 * 1000);
         }
 
-        // 서버로부터 리셋 완료 신호를 받으면 화면 새로고침
         socket.on('race_reset_complete', () => {
             showToast("기록이 초기화되었습니다.");
-            location.reload(); // 페이지를 새로고침하여 모든 상태 초기화
+            location.reload();
         });
 
-        // 2. 타이머 작동 로직
         socket.on('race_status', (data) => {
             if (data.isStarted) {
                 isRaceStarted = true;
                 updateBoardModeUI();
-                document.getElementById('countdownOverlay').style.display = 'none'; // 대회 시작 시 카운트다운 숨김 보장
-                //raceStartTime = new Date(data.startTime);
-                //raceFinishTime = data.finishTime ? new Date(data.finishTime) : null; // [추가] 종료 시간 설정
+                document.getElementById('countdownOverlay').style.display = 'none';
                 
-                // [수정] DB에 저장된 가짜 UTC(+9시간)를 브라우저 계산용 진짜 시간으로 되돌림 (-9시간)
                 raceStartTime = getRealTime(data.startTime);
                 raceFinishTime = data.finishTime ? getRealTime(data.finishTime) : null;
 
-                // 1. 버튼 비활성화 및 스타일 변경
                 const btn = document.getElementById('startBtn');
-                btn.disabled = true; // 클릭 불가
-                btn.style.display = 'none'; // 또는 아예 숨김
+                btn.disabled = true;
+                btn.style.display = 'none';
                 btn.innerText = "대회 진행 중";
                 if (localStorage.getItem('admin_access') === 'granted') {
-                    document.getElementById('finishBtn').style.display = 'inline-block';//대회종료버튼 보임.
+                    document.getElementById('finishBtn').style.display = 'inline-block';
                 }
                 
-                // 2. 타이머 레이블 변경
                 document.getElementById('startTimeInfo').innerText = "출발 시각: " + raceStartTime.toLocaleTimeString();
                 
-                // [추가] 대회가 종료된 상태면 타이머 실행 안 함
                 if (data.isFinished) {
                     document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
                     document.querySelector('.timer-box').style.background = "linear-gradient(135deg, #c0392b 0%, #e74c3c 100%)";
-                    document.getElementById('finishBtn').style.display = 'none';//대회종료버튼 숨김.
+                    document.getElementById('finishBtn').style.display = 'none';
                     document.getElementById('finishBibInput').style.display = 'none';
                     document.getElementById('voiceStatusBanner').style.display = 'none';
-                    updateTimer(); // 현재 시간 기준으로 한 번 표시 후 정지
+                    updateTimer();
                     return;
                 }
 
-                // 3. 타이머 가동
                 if (timerInterval) clearInterval(timerInterval);
                 timerInterval = setInterval(updateTimer, 1000);
             } else {
-                // 새 대회 준비/초기화 상태 복원
                 isRaceStarted = false;
                 updateBoardModeUI();
                 if (timerInterval) {
@@ -790,7 +750,6 @@
 
         function updateTimer() {
             if (!raceStartTime) return;
-            // [변경] 종료 시간이 있으면 종료 시간 기준, 없으면 현재 시간 기준
             const now = raceFinishTime ? raceFinishTime : new Date();
             const diff = now - raceStartTime;
             
@@ -802,7 +761,6 @@
                 `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
         }
 
-        // 3. 배번 입력 전송
         const bibInput = document.getElementById('bibInput');
         bibInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter' && bibInput.value) {
@@ -811,139 +769,20 @@
             }
         });
 
-        // [추가] 음성 인식 기능 (Web Speech API)
-        //const micBtn = document.getElementById('micBtn');
-        //const voiceStatus = document.getElementById('voiceStatus');
-        //const voiceBanner = document.getElementById('voiceStatusBanner');
-        //let isVoiceActive = false;
-        //let recognition = null;
-
-        // if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        //     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        //     recognition = new SpeechRecognition();
-        //     recognition.lang = 'ko-KR';
-        //     recognition.continuous = true; // 지속적 인식
-        //     recognition.interimResults = false;
-            
-            // 관리자라면 배너 표시 및 여백 확보
-            // if (localStorage.getItem('admin_access') === 'granted') {
-            //     voiceBanner.style.display = 'block';
-            //     document.body.style.paddingTop = '50px';
-            // }
-
-            // recognition.onstart = () => {
-            //     isVoiceActive = true;
-            //     micBtn.style.background = '#e74c3c'; 
-            //     micBtn.style.color = '#fff';
-            //     voiceStatus.innerText = "🎤 듣고 있습니다... ('101번 완주' 또는 '취소')";
-            //     voiceBanner.innerText = "🎤 음성인식 중... ('101번 완주/취소')";
-            //     voiceBanner.classList.add('listening');
-            // };
-
-            // recognition.onend = () => {
-            //     if (isVoiceActive) {
-            //         recognition.start(); // 계속 듣기 유지 (재시작)
-            //     } else {
-            //         micBtn.style.background = '#bdc3c7';
-            //         micBtn.style.color = '#000';
-            //         voiceStatus.innerText = "";
-            //         voiceBanner.innerText = "🔇 음성인식 꺼짐 (터치하여 켜기)";
-            //         voiceBanner.classList.remove('listening');
-            //     }
-            // };
-
-            // recognition.onresult = (event) => {
-            //     const last = event.results.length - 1;
-            //     const transcript = event.results[last][0].transcript.trim();
-                
-            //     // 정규식: 숫자 + (공백/번) + (완주|취소)
-            //     const match = transcript.match(/(\d+)\s*(번)?\s*(완주|취소)/);
-            //     if (match) {
-            //         const bib = match[1];
-            //         const command = match[3];
-                    
-            //         if (command === '완주') {
-            //             showToast(`🎤 음성인식: ${bib}번 완주 처리`);
-            //             socket.emit('runner_arrived', bib);
-            //         } else if (command === '취소') {
-            //             showToast(`🎤 음성인식: ${bib}번 기록 취소 요청`);
-            //             socket.emit('cancel_runner_finish', bib);
-            //         }
-            //     }
-            // };
-
-            // micBtn.addEventListener('click', () => {
-            //     if (isVoiceActive) {
-            //         isVoiceActive = false;
-            //         recognition.stop();
-            //     } else {
-            //         recognition.start();
-            //     }
-            // });
-            
-            // voiceBanner.addEventListener('click', () => {
-            //     micBtn.click();
-            // });
-        // } else {
-        //     micBtn.style.display = 'none';
-        // }
-
         socket.on('error_msg', (msg) => showToast(msg));
         socket.on('runner_finished', (runner) => {
             showToast(`[완주:${runner.bibNumber}]`);
         });
 
-        // [추가] 자동골인 임박 선수 관리
-        let approachingRunners = {}; 
-
-        // socket.on('runner_approaching', (data) => {
-        //     approachingRunners[data.bibNumber] = data;
-        //     renderApproachingList();
-        // });
-
-        // [추가] SOS 알림 처리
         socket.on('sos_alert', (data) => {
             const overlay = document.getElementById('sosOverlay');
             const msg = document.getElementById('sosMessage');
             msg.innerText = `${data.name} (${data.bibNumber}번) 선수 구조 요청!`;
             overlay.style.display = 'flex';
-            playBeep('start'); // 경고음 재생 (기존 함수 활용)
+            playBeep('start');
         });
-
-        //주석처리 반영
-        // function renderApproachingList() {
-        //     const tbody = document.getElementById('approachingList');
-        //     const section = document.getElementById('approachingSection');
-        //     tbody.innerHTML = '';
-            
-        //     const keys = Object.keys(approachingRunners);
-        //     if (keys.length > 0) {
-        //         section.style.display = 'block';
-        //         keys.forEach(bib => {
-        //             const r = approachingRunners[bib];
-        //             const row = `<tr>
-        //                 <td>${r.bibNumber}</td>
-        //                 <td>${r.name}</td>
-        //                 <td style="font-weight:bold; color:#e67e22;">${r.distance}m</td>
-        //             </tr>`;
-        //             tbody.insertAdjacentHTML('beforeend', row);
-        //         });
-        //     } else {
-        //         section.style.display = 'none';
-        //     }
-        // }
         
         socket.on('update_ui', (data) => {
-            // [추가] 완주 처리된 선수는 임박 목록에서 제거 (미골인자 목록에 없으면 제거)
-            const notFinishedBibs = new Set(data.notFinished.map(r => r.bibNumber));
-            // Object.keys(approachingRunners).forEach(bib => {
-            //     if (!notFinishedBibs.has(bib)) {
-            //         delete approachingRunners[bib];
-            //     }
-            // });
-            // renderApproachingList();
-
-            // 1. 미골인자 처리 (20명 미만 시 노출)
             const count = data.notFinished.length;
             const missingSection = document.getElementById('missingSection');
             if (count > 0 && count < 20) {
@@ -954,12 +793,9 @@
                 missingSection.style.display = 'none';
             }
 
-            // 2. 부문별 입상자 처리
             renderRankTable('seniorList', data.maleSenior);
             renderRankTable('juniorList', data.maleJunior);
             renderRankTable('femaleList', data.female);
-
-            // 3. 전체 골인자 처리
             renderAllFinishedTable('allFinishedList', data.allFinished);
         });
 
@@ -967,9 +803,8 @@
             const tbody = document.getElementById(elementId);
             tbody.innerHTML = '';
             runners.forEach((r, index) => {
-                // 경과 시간 계산 // [수정] getRealTime()을 사용하여 진짜 시간으로 변환 후 계산
                 const recordMs = getRealTime(r.finishTime) - getRealTime(r.startTime);
-                const recordStr = new Date(recordMs).toISOString().substr(11, 8); // HH:MM:SS 형식
+                const recordStr = new Date(recordMs).toISOString().substr(11, 8);
 
                 const row = `<tr>
                     <td>${index + 1}</td>
@@ -986,20 +821,14 @@
             tbody.innerHTML = '';
             const totalCount = runners.length;
             runners.forEach((r, index) => {
-                // [수정] 공식 기록 계산 시 getRealTime() 적용
                 const manualRecord = r.finishTime && r.startTime ? 
                     new Date(getRealTime(r.finishTime) - getRealTime(r.startTime)).toISOString().substr(11, 8) : "-";
                 
-                // [수정] 자동 기록 계산 시 getRealTime() 적용
-                const autoRecord = r.autoFinishTime && r.startTime ? 
-                    new Date(getRealTime(r.autoFinishTime) - getRealTime(r.startTime)).toISOString().substr(11, 8) : "-";
-                
-                    const row = `<tr>
+                const row = `<tr>
                     <td>${totalCount - index}</td>
                     <td>${r.bibNumber}</td>
                     <td>${r.name}</td>
                     <td style="font-weight:bold; color:#2c3e50;">${manualRecord}</td>
-                    <!-- <td style="color:#7f8c8d; font-size:0.85rem;">${autoRecord}</td> -->
                 </tr>`;
                 tbody.insertAdjacentHTML('beforeend', row);
             });
@@ -1027,14 +856,20 @@
             tbody.innerHTML = '';
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="color:#888; padding:20px;">아직 등록된 선수가 없습니다.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px;">아직 등록된 선수가 없습니다.</td></tr>';
                 return;
             }
 
             list.forEach((r, index) => {
+                const bibText = !isRegistrationClosed
+                    ? '[마감후배정]'
+                    : (r.displayBibNumber || r.bibNumber || '[마감후배정]');
+                const divisionText = inferDivision(r);
+
                 const row = `<tr>
                     <td>${index + 1}</td>
-                    <td><strong>${escapeHtml(r.bibNumber)}</strong></td>
+                    <td><strong>${escapeHtml(bibText)}</strong></td>
+                    <td>${escapeHtml(divisionText)}</td>
                     <td>${escapeHtml(r.name || '-')}</td>
                     <td>${escapeHtml(r.gender || '-')}</td>
                     <td>${escapeHtml(r.affiliation || '-')}</td>
