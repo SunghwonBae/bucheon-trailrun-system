@@ -218,10 +218,12 @@
         let timerInterval = null;
         let currentRadius = 20; // 기본값
 
-                // [자동 설정] 현재 연도 적용
-        const currentYear = new Date().getFullYear();
-        document.title = `${currentYear} 부천트라이 산악마라톤대회-자동골인`;
-        document.getElementById('raceTitle').innerText = `🏃${currentYear} 부천트라이 산악마라톤대회-자동골인`;
+        // [자동 설정] 서버에서 활성 대회 연도 수신 시 적용
+        function applyRaceYear(year) {
+            if (!year) return;
+            document.title = `${year} 부천트라이 산악마라톤대회-자동골인`;
+            document.getElementById('raceTitle').innerText = `🏃${year} 부천트라이 산악마라톤대회-자동골인`;
+        }
 
         // [추가] 커스텀 UI 헬퍼 함수들
         function showToast(msg) {
@@ -335,10 +337,15 @@
 
         // [설정] 초기 설정값 수신
         socket.on('current_settings', (data) => {
+            if(data.raceYear) applyRaceYear(data.raceYear);
             if(data.goalRadius) {
                 currentRadius = data.goalRadius;
                 updateRadiusUI(currentRadius);
             }
+        });
+
+        socket.on('settings_changed', (data) => {
+            if(data.raceYear) applyRaceYear(data.raceYear);
         });
 
         socket.on('radius_changed', (val) => {
@@ -369,6 +376,15 @@
                 if (timerInterval) clearInterval(timerInterval);
                 timerInterval = setInterval(updateTimer, 1000);
                 updateTimer();
+            } else {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                raceStartTime = null;
+                raceFinishTime = null;
+                document.getElementById('timerBox').style.display = 'none';
+                document.querySelector('#timerBox div:first-child').innerText = 'RACE TIME';
             }
         });
 

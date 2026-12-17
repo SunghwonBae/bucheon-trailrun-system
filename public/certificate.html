@@ -78,9 +78,34 @@
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+        const userEditedFields = { raceName: false, date: false };
 
-        const currentYear = new Date().getFullYear();
-        document.title = `${currentYear} 부천트라이 산악마라톤대회 - 입상자상장`;
+        document.getElementById('input_raceName').addEventListener('input', () => {
+            userEditedFields.raceName = true;
+        });
+        document.getElementById('input_date').addEventListener('input', () => {
+            userEditedFields.date = true;
+        });
+
+        function applyRaceYear(year) {
+            if (!year) return;
+            document.title = `${year} 부천트라이 산악마라톤대회 - 입상자상장`;
+            if (!userEditedFields.raceName) {
+                document.getElementById('input_raceName').value = `${year}년 부천시의장배 철인3종 트레일런대회`;
+            }
+            if (!userEditedFields.date) {
+                document.getElementById('input_date').value = `${year}년 3월 21일`;
+            }
+            syncText();
+        }
+
+        socket.on('current_settings', (data) => {
+            if (data.raceYear) applyRaceYear(data.raceYear);
+        });
+
+        socket.on('settings_changed', (data) => {
+            if (data.raceYear) applyRaceYear(data.raceYear);
+        });
 
         // 1. 서버에서 순위 데이터 가져오기
         socket.on('update_ui', (data) => {

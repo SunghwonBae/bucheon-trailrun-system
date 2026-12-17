@@ -12,7 +12,8 @@ datasource db {
 // 🏃 산악 마라톤(트레일 러닝) 선수 및 기록 모델
 model TrailRunner {
   id          Int       @id @default(autoincrement())
-  bibNumber   String    @unique // 배번
+  raceYear    Int       @default(2026) // 대회 연도
+  bibNumber   String    // 배번
   name        String?           // 이름
   
   // 선수 정보
@@ -32,6 +33,7 @@ model TrailRunner {
   
   createdAt   DateTime  @default(now())
 
+  @@unique([raceYear, bibNumber])
   @@map("trail_runners") // DB 테이블 이름을 trail_runners로 설정
 }
 
@@ -39,6 +41,7 @@ model TrailRunner {
 model RaceSetting {
   id            Int     @id @default(autoincrement())
   year          Int     @unique
+  isActive      Boolean @default(false) // 현재 활성화된 대회 연도 여부
   goalRadius    Int     @default(20)
   rankLimit     Int     @default(5)
   seniorYear    Int     // 청장년 구분 년도

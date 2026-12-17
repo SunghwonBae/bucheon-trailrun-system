@@ -308,10 +308,12 @@
             }
         }
 
-        // [자동 설정] 현재 연도 적용
-        const currentYear = new Date().getFullYear();
-        document.title = `${currentYear} 부천트라이 산악마라톤대회`;
-        document.getElementById('raceTitle').innerText = `🏃${currentYear} 부천트라이 산악마라톤대회`;
+        // [자동 설정] 서버에서 활성 대회 연도 수신 시 적용
+        function applyRaceYear(year) {
+            if (!year) return;
+            document.title = `${year} 부천트라이 산악마라톤대회`;
+            document.getElementById('raceTitle').innerText = `🏃${year} 부천트라이 산악마라톤대회`;
+        }
 
         // [보안] 관리자 비밀번호 (서버에서 수신)
         let adminPassword = "20260321"; 
@@ -498,6 +500,7 @@
         }
 
         socket.on('current_settings', (data) => {
+            if(data.raceYear) applyRaceYear(data.raceYear);
             //if(data.goalRadius) document.getElementById('currentRadiusInfo').innerText = `${data.goalRadius}m`;
             if(data.seniorYear) updateYearDisplay(data.seniorYear);
         });
@@ -508,6 +511,7 @@
 
         // [추가] 설정 변경 실시간 반영
         socket.on('settings_changed', (data) => {
+            if(data.raceYear) applyRaceYear(data.raceYear);
             if(data.seniorYear) updateYearDisplay(data.seniorYear);
         });
 
@@ -567,6 +571,31 @@
                 // 3. 타이머 가동
                 if (timerInterval) clearInterval(timerInterval);
                 timerInterval = setInterval(updateTimer, 1000);
+            } else {
+                // 새 대회 준비/초기화 상태 복원
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                raceStartTime = null;
+                raceFinishTime = null;
+                document.getElementById('countdownOverlay').style.display = 'none';
+                document.getElementById('timerDisplay').innerText = 'READY';
+                document.querySelector('.timer-box .info-text').innerText = '경과 시간';
+                document.querySelector('.timer-box').style.background = 'linear-gradient(135deg, #2c3e50 0%, #3498db 100%)';
+                document.getElementById('startTimeInfo').innerText = '[관리자는 관리자설정 버튼으로 로그인부탁드립니다.]';
+
+                const startBtn = document.getElementById('startBtn');
+                startBtn.disabled = false;
+                startBtn.innerText = '🔫 대회 출발';
+                if (localStorage.getItem('admin_access') === 'granted') {
+                    startBtn.style.display = 'inline-block';
+                    document.getElementById('finishBibInput').style.display = 'block';
+                } else {
+                    startBtn.style.display = 'none';
+                    document.getElementById('finishBibInput').style.display = 'none';
+                }
+                document.getElementById('finishBtn').style.display = 'none';
             }
         });
 

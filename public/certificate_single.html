@@ -155,6 +155,18 @@
             if (settings) applySettings(settings);
         });
 
+        socket.on('current_settings', (data) => {
+            if (data.raceYear) {
+                document.title = `${data.raceYear} 기록증 인쇄 데이터 설정`;
+            }
+        });
+
+        socket.on('settings_changed', (data) => {
+            if (data.raceYear) {
+                document.title = `${data.raceYear} 기록증 인쇄 데이터 설정`;
+            }
+        });
+
         // 다른 관리자 창이나 탭에서 인쇄 설정을 변경했을 때 실시간 동기화
         socket.on('print_settings_changed', (settings) => {
             if (settings) applySettings(settings);
