@@ -39,9 +39,10 @@ model TrailRunner {
 
 // [추가] 대회 설정 관리 (년도별)
 model RaceSetting {
-  id            Int     @id @default(autoincrement())
-  year          Int     @unique
-  isActive      Boolean @default(false) // 현재 활성화된 대회 연도 여부
+  id                   Int     @id @default(autoincrement())
+  year                 Int     @unique
+  isActive             Boolean @default(false) // 현재 활성화된 대회 연도 여부
+  isRegistrationClosed Boolean @default(false) // 선수 직접 등록 마감 여부
   goalRadius    Int     @default(20)
   rankLimit     Int     @default(5)
   seniorYear    Int     // 청장년 구분 년도

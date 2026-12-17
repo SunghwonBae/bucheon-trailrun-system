@@ -20,12 +20,14 @@
         .info-text { font-size: 1.1rem; color: #ecf0f1; font-weight: 500; opacity: 0.9; }
         
         /* 버튼 스타일 통일 */
-        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn { 
+        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn { 
             color: white; border: none; padding: 10px 20px; border-radius: 5px; 
             cursor: pointer; font-size: 1rem; margin: 5px; font-weight: bold;
         }
         #startBtn { background: #e74c3c; }
         #playerBtn { background: #27ae60; }
+        #registerBtn { background: #27ae60; }
+        #infoBtn { background: #16a085; }
         #resetBtn { background: #95a5a6; }
         #goAdminBtn { background: #34495e; }
         #logoutBtn { background: #7f8c8d; }
@@ -48,8 +50,31 @@
         th, td { padding: 8px; text-align: center; border-bottom: 1px solid #eee; font-size: 0.9rem; }
         th { background: #f8f9fa; color: #555; font-size: 0.8rem; }
         
-        /* 1,2,3위 강조 */
-        tr:nth-child(1) td { font-weight: bold; color: #2980b9; } 
+        /* 1,2,3위 강조 (순위 카드에만 적용) */
+        #seniorList tr:nth-child(1) td,
+        #juniorList tr:nth-child(1) td,
+        #femaleList tr:nth-child(1) td { font-weight: bold; color: #2980b9; }
+
+        /* 입금 상태 배지 */
+        .pay-badge {
+            display: inline-block; padding: 3px 9px; border-radius: 999px;
+            font-size: 0.8rem; font-weight: bold;
+        }
+        .pay-y { background: #d4edda; color: #155724; }
+        .pay-n { background: #f8d7da; color: #721c24; }
+        .pay-f { background: #e2e3e5; color: #383d41; }
+
+        /* 선수 등록 모달 폼 */
+        .reg-modal-box { width: 340px; max-width: 92vw; text-align: left; }
+        .reg-modal-title { margin: 0 0 14px; font-size: 1.2rem; text-align: center; color: #2c3e50; }
+        .reg-field { margin-bottom: 11px; }
+        .reg-field label { display: block; font-size: 0.85rem; font-weight: bold; color: #34495e; margin-bottom: 4px; }
+        .reg-field input, .reg-field select {
+            width: 100%; box-sizing: border-box; font-size: 0.95rem;
+            padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+            text-align: left;
+        }
+        .reg-note { font-size: 0.78rem; color: #64748b; margin: 6px 0 14px; line-height: 1.4; } 
 
         /* 모바일 반응형 스타일 */
         @media (max-width: 768px) {
@@ -65,7 +90,7 @@
                 grid-template-columns: 1fr 1fr;
                 gap: 8px;
             }
-            #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn {
+            #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
                 margin: 0; width: 100%; font-size: 0.95rem; padding: 12px 0;
             }
             input { width: 120px; font-size: 1.5rem; }
@@ -148,6 +173,8 @@
         
         <div style="margin-top: 15px;">
             <!-- <button id="playerBtn" onclick="location.href='/player.html'">📱 선수GPX동의</button> -->
+            <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
+            <button id="infoBtn" onclick="openRaceInfo()">📋 대회요강</button>
             <button id="startBtn" onclick="startRace()" style="display: none;">🔫 대회 출발</button>
             <!-- <button id="resetBtn" onclick="resetRace()" style="display: none;">🔄 전체 초기화</button> -->
             <button id="goAdminBtn" onclick="goToAdmin()">⚙️ 관리자 설정</button>
@@ -174,52 +201,70 @@
     </div>
 
     <div class="container">
-        <!-- <div id="approachingSection" class="rank-card" style="display: none; width: 100%; border: 2px solid #f39c12; margin-bottom: 20px;">
-            <div class="rank-header" style="background: #f39c12;">🚀 자동골인 임박 (100m 이내)</div>
-            <table>
-                <thead><tr><th>배번</th><th>이름</th><th>남은거리</th></tr></thead>
-                <tbody id="approachingList"></tbody>
-            </table>
-        </div> -->
-
-        <div id="missingSection" class="rank-card" style="display: none; width: 100%; border: 2px solid #e74c3c; margin-bottom: 20px;">
-            <div class="rank-header" style="background: #e74c3c;">⚠️ 미골인자 현황 (잔여 <span id="missingCount">0</span>명)</div>
-            <table>
-                <thead><tr><th> </th><th>배번</th><th>이름</th><th>소속</th><th>연락처</th></tr></thead>
-                <tbody id="missingList"></tbody>
-            </table>
-        </div>
-
-        <div class="rank-container">
-            <div class="rank-card">
-                <div class="rank-header senior-header">🏃‍♂️ 남자 장년부 (<span id="seniorYearText"></span>)</div>
-                <table><tbody id="seniorList"></tbody></table>
+        <!-- 대회 출발 전: 등록 선수 목록 (전화번호 제외) -->
+        <div id="registrationSection" class="rank-card" style="width: 100%; margin-bottom: 20px;">
+            <div class="rank-header" style="background: #2c3e50; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <span>📝 참가 등록 선수 명단 (총 <span id="registeredCount">0</span>명)</span>
+                <span id="registrationStatusBadge" style="font-size: 0.85rem; background: #27ae60; padding: 3px 10px; border-radius: 999px;">등록 접수 중</span>
             </div>
-            <div class="rank-card">
-                <div class="rank-header junior-header">🏃‍♂️ 남자 청년부 (<span id="juniorYearText"></span>)</div>
-                <table><tbody id="juniorList"></tbody></table>
-            </div>
-            <div class="rank-card">
-                <div class="rank-header female-header">🏃‍♀️ 여자 통합</div>
-                <table><tbody id="femaleList"></tbody></table>
-            </div>
-        </div>
-
-        <div class="rank-card" style="margin-top: 20px; width: 100%;">
-            <div class="rank-header" style="background: #34495e;">🏁 전체 완주자 기록 (최신순)</div>
-            <div style="max-height: 400px; overflow-y: auto;">
+            <div style="max-height: 500px; overflow-y: auto;">
                 <table>
                     <thead style="position: sticky; top: 0; background: #f8f9fa; z-index: 1;">
                         <tr>
-                            <th> </th>
+                            <th>번호</th>
                             <th>배번</th>
                             <th>이름</th>
-                            <th>공식 기록 (심판)</th>
-                            <!-- <th>자동 기록 (GPX)</th> -->
+                            <th>성별</th>
+                            <th>소속</th>
+                            <th>입금여부</th>
                         </tr>
                     </thead>
-                    <tbody id="allFinishedList"></tbody>
+                    <tbody id="registeredList"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- 대회 출발 후: 미골인자 / 순위 / 완주자 기록 -->
+        <div id="raceResultsSection" style="display: none;">
+            <div id="missingSection" class="rank-card" style="display: none; width: 100%; border: 2px solid #e74c3c; margin-bottom: 20px;">
+                <div class="rank-header" style="background: #e74c3c;">⚠️ 미골인자 현황 (잔여 <span id="missingCount">0</span>명)</div>
+                <table>
+                    <thead><tr><th> </th><th>배번</th><th>이름</th><th>소속</th><th>연락처</th></tr></thead>
+                    <tbody id="missingList"></tbody>
+                </table>
+            </div>
+
+            <div class="rank-container">
+                <div class="rank-card">
+                    <div class="rank-header senior-header">🏃‍♂️ 남자 장년부 (<span id="seniorYearText"></span>)</div>
+                    <table><tbody id="seniorList"></tbody></table>
+                </div>
+                <div class="rank-card">
+                    <div class="rank-header junior-header">🏃‍♂️ 남자 청년부 (<span id="juniorYearText"></span>)</div>
+                    <table><tbody id="juniorList"></tbody></table>
+                </div>
+                <div class="rank-card">
+                    <div class="rank-header female-header">🏃‍♀️ 여자 통합</div>
+                    <table><tbody id="femaleList"></tbody></table>
+                </div>
+            </div>
+
+            <div class="rank-card" style="margin-top: 20px; width: 100%;">
+                <div class="rank-header" style="background: #34495e;">🏁 전체 완주자 기록 (최신순)</div>
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table>
+                        <thead style="position: sticky; top: 0; background: #f8f9fa; z-index: 1;">
+                            <tr>
+                                <th> </th>
+                                <th>배번</th>
+                                <th>이름</th>
+                                <th>공식 기록 (심판)</th>
+                                <!-- <th>자동 기록 (GPX)</th> -->
+                            </tr>
+                        </thead>
+                        <tbody id="allFinishedList"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -257,6 +302,45 @@
         </div>
     </div>
 
+    <div id="registerModal" class="custom-modal-overlay">
+        <div class="custom-modal-box reg-modal-box">
+            <h3 class="reg-modal-title">📝 선수 참가 등록</h3>
+            <form id="registerForm" onsubmit="submitRegistration(event)">
+                <div class="reg-field">
+                    <label for="regName">이름 *</label>
+                    <input type="text" id="regName" placeholder="홍길동" required>
+                </div>
+                <div class="reg-field">
+                    <label for="regGender">성별 *</label>
+                    <select id="regGender" required>
+                        <option value="">선택하세요</option>
+                        <option value="남">남</option>
+                        <option value="여">여</option>
+                    </select>
+                </div>
+                <div class="reg-field">
+                    <label for="regBirthYear">출생년도 *</label>
+                    <input type="number" id="regBirthYear" placeholder="예: 1982" min="1900" max="2100" required>
+                </div>
+                <div class="reg-field">
+                    <label for="regAffiliation">소속</label>
+                    <input type="text" id="regAffiliation" placeholder="예: 부천철인클럽">
+                </div>
+                <div class="reg-field">
+                    <label for="regPhone">연락처 *</label>
+                    <input type="tel" id="regPhone" placeholder="010-1234-5678" required>
+                </div>
+                <div class="reg-note">
+                    ※ 배번은 자동 부여되며, 연락처는 공개 명단에 표시되지 않습니다.
+                </div>
+                <div class="custom-modal-btns">
+                    <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeRegisterModal()">취소</button>
+                    <button type="submit" id="regSubmitBtn" class="custom-modal-btn btn-alert-ok" style="background: #27ae60;">등록</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="countdownOverlay" class="countdown-overlay">
         <div id="countdownNumber">5</div>
     </div>
@@ -274,6 +358,8 @@
         let raceStartTime = null;
         let raceFinishTime = null; // [추가] 대회 종료 시간
         let timerInterval = null;
+        let isRegistrationClosed = false;
+        let isRaceStarted = false;
 
         // [추가] 오디오 효과음 (Web Audio API)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -499,8 +585,93 @@
             });
         }
 
+        // [추가] 선수 등록 / 대회요강 모달 및 버튼 제어
+        function updateBoardModeUI() {
+            const regBtn = document.getElementById('registerBtn');
+            const regSection = document.getElementById('registrationSection');
+            const resultsSection = document.getElementById('raceResultsSection');
+            const statusBadge = document.getElementById('registrationStatusBadge');
+
+            if (isRaceStarted) {
+                regSection.style.display = 'none';
+                resultsSection.style.display = 'block';
+                regBtn.style.display = 'none';
+            } else {
+                regSection.style.display = 'block';
+                resultsSection.style.display = 'none';
+                regBtn.style.display = isRegistrationClosed ? 'none' : 'inline-block';
+                if (isRegistrationClosed) {
+                    statusBadge.innerText = '등록 마감 (관리자 문의)';
+                    statusBadge.style.background = '#7f8c8d';
+                } else {
+                    statusBadge.innerText = '등록 접수 중';
+                    statusBadge.style.background = '#27ae60';
+                }
+            }
+        }
+
+        function openRaceInfo() {
+            window.open('/info.html', '_blank');
+        }
+
+        function openRegisterModal() {
+            if (isRegistrationClosed) {
+                return showToast('선수 등록이 마감되었습니다.');
+            }
+            if (isRaceStarted) {
+                return showToast('대회가 이미 출발했습니다.');
+            }
+            document.getElementById('registerModal').style.display = 'flex';
+            document.getElementById('regName').focus();
+        }
+
+        function closeRegisterModal() {
+            document.getElementById('registerModal').style.display = 'none';
+        }
+
+        async function submitRegistration(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('regSubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerText = '등록 중...';
+
+            const payload = {
+                name: document.getElementById('regName').value,
+                gender: document.getElementById('regGender').value,
+                birthYear: document.getElementById('regBirthYear').value,
+                affiliation: document.getElementById('regAffiliation').value,
+                phone: document.getElementById('regPhone').value
+            };
+
+            try {
+                const res = await fetch('/api/runners/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                if (!res.ok) {
+                    showToast(result.error || '등록에 실패했습니다.');
+                    return;
+                }
+                document.getElementById('registerForm').reset();
+                closeRegisterModal();
+                showToast(result.message || '선수 등록이 완료되었습니다.');
+            } catch (err) {
+                console.error(err);
+                showToast('서버 통신 중 오류가 발생했습니다.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = '등록';
+            }
+        }
+
         socket.on('current_settings', (data) => {
             if(data.raceYear) applyRaceYear(data.raceYear);
+            if(typeof data.isRegistrationClosed === 'boolean') {
+                isRegistrationClosed = data.isRegistrationClosed;
+                updateBoardModeUI();
+            }
             //if(data.goalRadius) document.getElementById('currentRadiusInfo').innerText = `${data.goalRadius}m`;
             if(data.seniorYear) updateYearDisplay(data.seniorYear);
         });
@@ -512,7 +683,21 @@
         // [추가] 설정 변경 실시간 반영
         socket.on('settings_changed', (data) => {
             if(data.raceYear) applyRaceYear(data.raceYear);
+            if(typeof data.isRegistrationClosed === 'boolean') {
+                isRegistrationClosed = data.isRegistrationClosed;
+                updateBoardModeUI();
+            }
             if(data.seniorYear) updateYearDisplay(data.seniorYear);
+        });
+
+        socket.on('registration_status_changed', (data) => {
+            isRegistrationClosed = Boolean(data.isRegistrationClosed);
+            if (isRegistrationClosed) closeRegisterModal();
+            updateBoardModeUI();
+        });
+
+        socket.on('registered_runners_updated', (runners) => {
+            renderRegisteredTable(runners);
         });
 
         function updateYearDisplay(year) {
@@ -537,6 +722,8 @@
         // 2. 타이머 작동 로직
         socket.on('race_status', (data) => {
             if (data.isStarted) {
+                isRaceStarted = true;
+                updateBoardModeUI();
                 document.getElementById('countdownOverlay').style.display = 'none'; // 대회 시작 시 카운트다운 숨김 보장
                 //raceStartTime = new Date(data.startTime);
                 //raceFinishTime = data.finishTime ? new Date(data.finishTime) : null; // [추가] 종료 시간 설정
@@ -573,6 +760,8 @@
                 timerInterval = setInterval(updateTimer, 1000);
             } else {
                 // 새 대회 준비/초기화 상태 복원
+                isRaceStarted = false;
+                updateBoardModeUI();
                 if (timerInterval) {
                     clearInterval(timerInterval);
                     timerInterval = null;
@@ -811,6 +1000,45 @@
                     <td>${r.name}</td>
                     <td style="font-weight:bold; color:#2c3e50;">${manualRecord}</td>
                     <!-- <td style="color:#7f8c8d; font-size:0.85rem;">${autoRecord}</td> -->
+                </tr>`;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatPaymentBadge(status) {
+            if (status === 'Y') return '<span class="pay-badge pay-y">입금확인</span>';
+            if (status === 'F') return '<span class="pay-badge pay-f">무료</span>';
+            return '<span class="pay-badge pay-n">미입금</span>';
+        }
+
+        function renderRegisteredTable(runners) {
+            const list = Array.isArray(runners) ? runners : [];
+            document.getElementById('registeredCount').innerText = list.length;
+            const tbody = document.getElementById('registeredList');
+            tbody.innerHTML = '';
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="color:#888; padding:20px;">아직 등록된 선수가 없습니다.</td></tr>';
+                return;
+            }
+
+            list.forEach((r, index) => {
+                const row = `<tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${escapeHtml(r.bibNumber)}</strong></td>
+                    <td>${escapeHtml(r.name || '-')}</td>
+                    <td>${escapeHtml(r.gender || '-')}</td>
+                    <td>${escapeHtml(r.affiliation || '-')}</td>
+                    <td>${formatPaymentBadge(r.paymentStatus)}</td>
                 </tr>`;
                 tbody.insertAdjacentHTML('beforeend', row);
             });
