@@ -541,6 +541,114 @@ app.post('/api/runners/bulk', async (req, res) => {
     }
 });
 
+// [추가] 토스뱅크 모임통장 입금 알림 파싱 함수
+// 예: "150,000원 입금 이종국(유성희) → 내 부천트라이 모임통장" -> amount: 150000, senderName: "이종국"
+function parseTossDepositAlert(rawText) {
+    const text = String(rawText || '').replace(/\s+/g, ' ').trim();
+    if (!text.includes('입금')) return null;
+
+    // 1. 금액 추출: "30,000원 입금" -> 30000
+    const amountMatch = text.match(/([\d,]+)\s*원\s*입금/);
+    if (!amountMatch) return null;
+    const amount = Number(amountMatch[1].replace(/,/g, ''));
+
+    // 2. 입금자명 추출: "입금" 뒤부터 "→" 앞까지
+    const senderBlockMatch = text.match(/입금\s+(.+?)\s*(?:→|->)/);
+    if (!senderBlockMatch) return null;
+
+    const rawSender = senderBlockMatch[1].trim(); // 예: "이종국(유성희)" 또는 "유성희"
+
+    // 괄호 밖의 이름만 사용 (예: "이종국(유성희)" -> "이종국")
+    const outerName = rawSender.replace(/\s*\(.+?\)\s*$/, '').trim();
+    const senderName = outerName || rawSender;
+
+    // 대상 통장 필터링
+    const isTargetAccount = text.includes('내 부천트라이 모임통장');
+
+    return {
+        amount,
+        rawSender,
+        senderName,
+        isTargetAccount,
+        rawText: text
+    };
+}
+
+// [추가] 토스 입금 알림 웹훅 -> 선수 입금여부(paymentStatus = 'Y') 자동 업데이트
+app.post('/api/webhooks/toss-deposit', async (req, res) => {
+    try {
+        const expectedSecret = process.env.TOSS_WEBHOOK_SECRET;
+        if (expectedSecret && req.headers['x-webhook-secret'] !== expectedSecret) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const rawMessage = req.body.message ?? req.body.text ?? req.body.content ?? '';
+        const parsed = parseTossDepositAlert(rawMessage);
+
+        if (!parsed || !parsed.senderName) {
+            return res.status(200).json({ updated: false, reason: '파싱 실패', rawMessage });
+        }
+
+        if (!parsed.isTargetAccount) {
+            return res.status(200).json({ updated: false, reason: '대상 통장(내 부천트라이 모임통장) 입금 알림 아님', parsed });
+        }
+
+        if (parsed.amount !== 30000) {
+            return res.status(200).json({ updated: false, reason: '금액 불일치(30,000원 아님)', parsed });
+        }
+
+        const matchedRunners = await prisma.trailRunner.findMany({
+            where: {
+                raceYear: currentYear,
+                name: parsed.senderName
+            }
+        });
+
+        if (matchedRunners.length === 0) {
+            return res.status(200).json({ updated: false, reason: '일치하는 선수 없음', name: parsed.senderName });
+        }
+
+        // 동명이인 오업데이트 방지
+        if (matchedRunners.length > 1) {
+            console.warn(`[입금 웹훅 보류] ${currentYear}년 동명이인(${parsed.senderName}) ${matchedRunners.length}명 발견`);
+            return res.status(200).json({
+                updated: false,
+                reason: '동명이인 존재 - 수동 확인 필요',
+                name: parsed.senderName,
+                count: matchedRunners.length
+            });
+        }
+
+        const target = matchedRunners[0];
+        if (target.paymentStatus === 'Y') {
+            return res.status(200).json({
+                updated: false,
+                reason: '이미 입금 확인됨',
+                runnerId: target.id,
+                name: target.name
+            });
+        }
+
+        const updatedRunner = await prisma.trailRunner.update({
+            where: { id: target.id },
+            data: { paymentStatus: 'Y' }
+        });
+
+        await broadcastPublicRunners();
+        io.emit('runners_changed');
+
+        return res.status(200).json({
+            updated: true,
+            runnerId: updatedRunner.id,
+            name: updatedRunner.name,
+            paymentStatus: updatedRunner.paymentStatus
+        });
+    } catch (err) {
+        console.error('토스 입금 웹훅 처리 실패:', err);
+        return res.status(500).json({ error: '서버 처리 중 오류 발생' });
+    }
+});
+
 // [1회성 API] 기존 DB의 시간 데이터에 +9시간 일괄 적용 (createdAt 포함)
 app.get('/api/migrate-to-kst', async (req, res) => {
     try {
