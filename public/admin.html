@@ -122,6 +122,7 @@
         <button class="btn btn-reset" onclick="resetAllRecords()">🔄 모든 기록 초기화</button>
         <button class="btn btn-cert" onclick="location.href='/certificate.html'">🏆 상장 출력 화면</button>
         <button class="btn btn-cert" onclick="openCertConfig()" style="background:#8e44ad;">📄 기록증 양식 설정</button>
+        <button id="autoPrintBtn" class="btn" onclick="toggleAutoPrint()" style="background: #7f8c8d;">🖨️ 수동골인 자동출력: OFF</button>
 
         <div style="border-left: 2px solid #ccc; padding-left: 10px; display: flex; align-items: center; gap: 5px;">
             <label for="raceYearInput" style="font-size: 0.85rem; font-weight: bold; color: #2c3e50; white-space: nowrap;">📅 대회 연도:</label>
@@ -264,6 +265,96 @@
             return new Date(new Date(dbDateString).getTime() - 9 * 60 * 60 * 1000);
         }
 
+        let autoPrintManualOnly = false;
+        const autoPrintedManualSet = new Set();
+        const manualPrintQueue = [];
+        let isProcessingManualPrint = false;
+
+        function updateAutoPrintButton() {
+            const btn = document.getElementById('autoPrintBtn');
+            if (!btn) return;
+            if (autoPrintManualOnly) {
+                btn.innerText = '🖨️ 수동골인 자동출력: ON';
+                btn.style.background = '#16a085';
+            } else {
+                btn.innerText = '🖨️ 수동골인 자동출력: OFF';
+                btn.style.background = '#7f8c8d';
+            }
+        }
+
+        function toggleAutoPrint() {
+            autoPrintManualOnly = !autoPrintManualOnly;
+            updateAutoPrintButton();
+            showToast(autoPrintManualOnly
+                ? '수동 배번 입력 골인 시 자동 기록증 출력이 켜졌습니다.'
+                : '자동 기록증 출력이 꺼졌습니다.');
+        }
+
+        function enqueueManualCertificatePrint(runner) {
+            if (!autoPrintManualOnly || !runner || runner.source !== 'manual' || !runner.bibNumber) {
+                return;
+            }
+            const key = `${activeRaceYear || ''}:${String(runner.bibNumber)}`;
+            if (autoPrintedManualSet.has(key)) return;
+            autoPrintedManualSet.add(key);
+            manualPrintQueue.push(runner);
+            processManualPrintQueue();
+        }
+
+        async function processManualPrintQueue() {
+            if (isProcessingManualPrint || manualPrintQueue.length === 0) return;
+            isProcessingManualPrint = true;
+            const runner = manualPrintQueue.shift();
+
+            try {
+                const res = await fetch(`/api/runners/${runner.id}/print`, { method: 'POST' });
+                const result = await res.json();
+                const countEl = document.getElementById(`print-count-${runner.id}`);
+                if (countEl && result && typeof result.printCount === 'number') {
+                    countEl.innerText = String(result.printCount);
+                }
+
+                const width = 1000;
+                const height = 900;
+                const left = (window.screen.width - width) / 2;
+                const top = (window.screen.height - height) / 2;
+
+                const win = window.open(
+                    `/certificate_single.html?bib=${encodeURIComponent(runner.bibNumber)}&autoprint=1`,
+                    'AutoCertPrintWindow',
+                    `width=${width},height=${height},top=${top},left=${left},scrollbars=yes,resizable=yes`
+                );
+                if (!win) {
+                    showToast(`[자동출력 차단] ${runner.bibNumber}번 팝업 허용이 필요합니다.`);
+                }
+            } catch (err) {
+                console.error('자동 기록증 출력 실패:', err);
+            } finally {
+                setTimeout(() => {
+                    isProcessingManualPrint = false;
+                    processManualPrintQueue();
+                }, 1500);
+            }
+        }
+
+        socket.on('runner_finished', (runner) => {
+            showToast(`[완주] ${runner.bibNumber}번 ${runner.name || ''}`);
+            enqueueManualCertificatePrint(runner);
+            fetchRunners();
+        });
+
+        socket.on('runner_finish_canceled', (payload) => {
+            if (!payload || !payload.bibNumber) return;
+            const key = `${activeRaceYear || ''}:${String(payload.bibNumber)}`;
+            autoPrintedManualSet.delete(key);
+        });
+
+        socket.on('race_reset_complete', () => {
+            autoPrintedManualSet.clear();
+            manualPrintQueue.length = 0;
+            isProcessingManualPrint = false;
+        });
+
         socket.on('current_settings', (data) => {
             if(data.raceYear) applyRaceYear(data.raceYear);
             if(typeof data.isRegistrationClosed === 'boolean') updateRegistrationButton(data.isRegistrationClosed);
@@ -367,6 +458,8 @@
             }
             showConfirm(`${nextYear}년 대회로 전환하시겠습니까? 전광판과 모든 페이지가 ${nextYear}년 기준으로 표시되며 이전 대회 기록은 게시되지 않습니다.`, () => {
                 socket.emit('change_race_year', nextYear);
+                autoPrintedManualSet.clear();
+                manualPrintQueue.length = 0;
                 showToast(`${nextYear}년 대회로 전환되었습니다.`);
             });
         }

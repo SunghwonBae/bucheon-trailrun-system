@@ -114,11 +114,36 @@
         const socket = io();
         const urlParams = new URLSearchParams(window.location.search);
         const bib = urlParams.get('bib');
+        const autoPrint = urlParams.get('autoprint') === '1';
 
         // 로컬스토리지 키 정의 (네트워크 지연 시 화면 깜빡임 방지용 로컬 캐시)
         const STORAGE_KEY = 'cert_layout_settings';
         let saveTimer = null;
         let currentRunnerData = null;
+        let runnerLoaded = !bib;
+        let settingsLoaded = false;
+        let hasAutoPrinted = false;
+
+        async function triggerAutoPrintIfReady() {
+            if (!autoPrint || hasAutoPrinted || !runnerLoaded || !settingsLoaded) return;
+            hasAutoPrinted = true;
+
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+            } catch (_) {}
+
+            window.onafterprint = () => {
+                setTimeout(() => window.close(), 300);
+            };
+
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    window.print();
+                }, 250);
+            });
+        }
 
         // 1. 초기 로드 시 실행
         window.onload = () => {
@@ -145,14 +170,20 @@
                     affiliation: "부천철인클럽",
                     finishRecord: "01:23:45"
                 }, true);
+                runnerLoaded = true;
+                triggerAutoPrintIfReady();
                 return;
             }
             renderCertificate(runner, false);
+            runnerLoaded = true;
+            triggerAutoPrintIfReady();
         });
 
         // 서버 RaceSetting에서 최신 인쇄 설정값 수신 시 적용
-        socket.on('print_settings_res', (settings) => {
+        socket.on('print_settings_res', (settings) => { 
             if (settings) applySettings(settings);
+            settingsLoaded = true; 
+            triggerAutoPrintIfReady();
         });
 
         socket.on('current_settings', (data) => {

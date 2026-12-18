@@ -788,64 +788,6 @@ io.on('connection', async (socket) => {
         }
     });
 
-    socket.on('runner_arrived', async (bibNumber) => {
-        try {
-            const runner = await prisma.trailRunner.findFirst({
-                where: { raceYear: currentYear, bibNumber: String(bibNumber) }
-            });
-
-            if (runner) {
-                if (!runner.startTime) {
-                    socket.emit('error_msg', '대회가 아직 시작되지 않았습니다!');
-                    return;
-                }
-
-                if (!runner.finishTime) {
-                    const updatedRunner = await prisma.trailRunner.update({
-                        where: { id: runner.id },
-                        data: { finishTime: getKstDate() }
-                    });
-
-                    io.emit('runner_finished', updatedRunner);
-
-                    const newData = await getRaceData();
-                    io.emit('update_ui', newData);
-                } else {
-                    socket.emit('error_msg', '이미 골인한 선수입니다.');
-                }
-            } else {
-                socket.emit('error_msg', '배번을 확인해주세요.');
-            }
-        } catch (err) {
-            console.error(err);
-        }
-    });
-
-    socket.on('cancel_runner_finish', async (bibNumber) => {
-        try {
-            const runner = await prisma.trailRunner.findFirst({
-                where: { raceYear: currentYear, bibNumber: String(bibNumber) }
-            });
-
-            if (runner) {
-                if (runner.finishTime) {
-                    await prisma.trailRunner.update({
-                        where: { id: runner.id },
-                        data: { finishTime: null }
-                    });
-                    const newData = await getRaceData();
-                    io.emit('update_ui', newData);
-                    socket.emit('error_msg', `${bibNumber}번 완주 기록이 취소되었습니다.`);
-                } else {
-                    socket.emit('error_msg', '완주 기록이 없는 선수입니다.');
-                }
-            } else {
-                socket.emit('error_msg', '배번을 확인해주세요.');
-            }
-        } catch (err) {
-            console.error(err);
-        }
-    });
 
     socket.on('player_location', async (data) => {
         const { bibNumber, lat, lng } = data;
@@ -903,6 +845,68 @@ io.on('connection', async (socket) => {
             data: { finishLineLat: coords.lat, finishLineLng: coords.lng }
         });
         io.emit('finish_line_changed', FINISH_LINE);
+    });
+
+    // [이벤트] 선수 도착 처리 (수동 배번 입력 -> 자동기록증 출력 대상)
+    socket.on('runner_arrived', async (bibNumber) => {
+        try {
+            const runner = await prisma.trailRunner.findFirst({
+                where: { raceYear: currentYear, bibNumber: String(bibNumber) }
+            });
+
+            if (runner) {
+                if (!runner.startTime) {
+                    socket.emit('error_msg', '대회가 아직 시작되지 않았습니다!');
+                    return;
+                }
+
+                if (!runner.finishTime) {
+                    const updatedRunner = await prisma.trailRunner.update({
+                        where: { id: runner.id },
+                        data: { finishTime: getKstDate() }
+                    });
+
+                    io.emit('runner_finished', { ...updatedRunner, source: 'manual' });
+
+                    const newData = await getRaceData();
+                    io.emit('update_ui', newData);
+                } else {
+                    socket.emit('error_msg', '이미 골인한 선수입니다.');
+                }
+            } else {
+                socket.emit('error_msg', '배번을 확인해주세요.');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+
+    // [추가] 완주 기록 취소 (음성인식/관리자)
+    socket.on('cancel_runner_finish', async (bibNumber) => {
+        try {
+            const runner = await prisma.trailRunner.findFirst({
+                where: { raceYear: currentYear, bibNumber: String(bibNumber) }
+            });
+
+            if (runner) {
+                if (runner.finishTime) {
+                    await prisma.trailRunner.update({
+                        where: { id: runner.id },
+                        data: { finishTime: null }
+                    });
+                    io.emit('runner_finish_canceled', { bibNumber: String(bibNumber) });
+                    const newData = await getRaceData();
+                    io.emit('update_ui', newData);
+                    socket.emit('error_msg', `${bibNumber}번 완주 기록이 취소되었습니다.`);
+                } else {
+                    socket.emit('error_msg', '완주 기록이 없는 선수입니다.');
+                }
+            } else {
+                socket.emit('error_msg', '배번을 확인해주세요.');
+            }
+        } catch (err) {
+            console.error(err);
+        }
     });
 
     socket.on('update_race_settings', async (data) => {
