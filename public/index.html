@@ -96,6 +96,33 @@
             input { width: 120px; font-size: 1.5rem; }
         }
 
+        /* 모바일(아이폰 16 세로 포함) 신청자 목록 1줄 유지 정비 */
+        @media (max-width: 768px) {
+            body { padding: 6px; }
+            #registrationSection > div:last-child {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            #registrationSection table {
+                table-layout: fixed;
+                width: 100%;
+                min-width: 360px;
+            }
+            #registrationSection th,
+            #registrationSection td {
+                padding: 5px 2px;
+                font-size: 0.72rem;
+                line-height: 1.25;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            #registrationSection .pay-badge {
+                padding: 2px 5px;
+                font-size: 0.66rem;
+            }
+        }
+
         /* [추가] 커스텀 알림/모달 스타일 */
         #toastContainer {
             position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
@@ -168,7 +195,7 @@
     <div class="timer-box">
         <div class="info-text">경과 시간</div>
         <div id="timerDisplay">READY</div>
-        <div id="startTimeInfo" class="info-text">[관리자는 관리자설정 버튼으로 로그인부탁드립니다.]</div>
+        <div id="startTimeInfo" class="info-text">[관리자는 관리자설정 버튼으로 로그인하세요.]</div>
         
         <div style="margin-top: 15px;">
             <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
