@@ -306,16 +306,17 @@
                     </select>
                 </div>
                 <div class="reg-field">
-                    <label for="regBirthYear">출생년도 *</label>
-                    <input type="number" id="regBirthYear" placeholder="예: 1982" min="1900" max="2100" required>
+                    <label for="regBirthYear">출생년도 (숫자 4자리) *</label>
+                    <input type="text" id="regBirthYear" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="예: 1982" required>
                 </div>
                 <div class="reg-field">
                     <label for="regAffiliation">소속</label>
-                    <input type="text" id="regAffiliation" placeholder="예: 부천철인클럽">
+                    <input type="text" id="regAffiliation" placeholder="예: 부천철인클럽 (없으면 '없음' 입력)">
+                    <div class="reg-note" style="margin: 4px 0 0;">※ 소속이 없으면 <strong>없음</strong>으로 입력해주세요.</div>
                 </div>
                 <div class="reg-field">
                     <label for="regPhone">연락처 *</label>
-                    <input type="tel" id="regPhone" placeholder="010-1234-5678" required>
+                    <input type="tel" id="regPhone" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required>
                 </div>
                 <div class="reg-note">
                     ※ 배번은 접수마감후 일괄발표합니다.<br>
@@ -597,18 +598,84 @@
             document.getElementById('registerModal').style.display = 'none';
         }
 
+        function formatPhoneNumber(rawValue) {
+            const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 11);
+            if (digits.length <= 3) return digits;
+            if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+            if (digits.length <= 10) {
+                return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+            }
+            return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+        }
+
+        const regBirthYearInput = document.getElementById('regBirthYear');
+        if (regBirthYearInput) {
+            regBirthYearInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+            });
+            regBirthYearInput.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                regBirthYearInput.value = pasted.replace(/\D/g, '').slice(0, 4);
+            });
+        }
+
+        const regPhoneInput = document.getElementById('regPhone');
+        if (regPhoneInput) {
+            regPhoneInput.addEventListener('input', (e) => {
+                const formatted = formatPhoneNumber(e.target.value);
+                if (e.target.value !== formatted) e.target.value = formatted;
+            });
+            regPhoneInput.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                regPhoneInput.value = formatPhoneNumber(pasted);
+            });
+        }
+
         async function submitRegistration(e) {
             e.preventDefault();
+
+            const name = document.getElementById('regName').value.trim();
+            const gender = document.getElementById('regGender').value.trim();
+            const birthYearStr = document.getElementById('regBirthYear').value.trim();
+            const affiliationRaw = document.getElementById('regAffiliation').value.trim();
+            const phoneFormatted = formatPhoneNumber(document.getElementById('regPhone').value);
+            document.getElementById('regPhone').value = phoneFormatted;
+
+            if (!name) {
+                document.getElementById('regName').focus();
+                return showToast('이름을 입력해주세요.');
+            }
+            if (!gender) {
+                document.getElementById('regGender').focus();
+                return showToast('성별을 선택해주세요.');
+            }
+            if (!/^\d{4}$/.test(birthYearStr)) {
+                document.getElementById('regBirthYear').focus();
+                return showToast('출생년도는 숫자 4자리로 입력해주세요. (예: 1982)');
+            }
+            const maxBirthYear = new Date().getFullYear();
+            const birthYearNum = Number(birthYearStr);
+            if (birthYearNum < 1900 || birthYearNum > maxBirthYear) {
+                document.getElementById('regBirthYear').focus();
+                return showToast(`출생년도는 1900~${maxBirthYear} 사이로 입력해주세요.`);
+            }
+            if (!/^010-\d{4}-\d{4}$/.test(phoneFormatted)) {
+                document.getElementById('regPhone').focus();
+                return showToast('연락처를 010-0000-0000 형식으로 입력해주세요.');
+            }
+
             const submitBtn = document.getElementById('regSubmitBtn');
             submitBtn.disabled = true;
             submitBtn.innerText = '등록 중...';
 
             const payload = {
-                name: document.getElementById('regName').value,
-                gender: document.getElementById('regGender').value,
-                birthYear: document.getElementById('regBirthYear').value,
-                affiliation: document.getElementById('regAffiliation').value,
-                phone: document.getElementById('regPhone').value
+                name,
+                gender,
+                birthYear: birthYearNum,
+                affiliation: affiliationRaw || '없음',
+                phone: phoneFormatted
             };
 
             try {
