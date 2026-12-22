@@ -270,6 +270,94 @@
             }
         }
 
+        /* 모바일 전용 줄바꿈 클래스 */
+        .mobile-br { display: none; }
+
+        /* 모바일 반응형 스타일 */
+        @media (max-width: 768px) {
+            .mobile-br { display: inline; }
+            .photo-wall-wrapper { height: 760px; }
+            .page-content { padding: 14px 10px 28px; }
+            #raceTitle {
+                font-size: 1.25rem;
+                line-height: 1.35;
+                margin: 8px 0 12px;
+            }
+            .timer-box {
+                padding: 14px 12px;
+                border-radius: 14px;
+                margin: 0 auto 14px;
+                max-width: 96%;
+            }
+            .timer-box > .info-text:first-child {
+                font-size: 0.82rem;
+            }
+            #timerDisplay {
+                font-size: 2.35rem;
+                margin: 4px 0;
+                letter-spacing: 1px;
+            }
+            #startTimeInfo {
+                font-size: 0.72rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                margin-top: 2px;
+            }
+            .timer-box > div:last-child {
+                margin-top: 10px !important;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
+                margin: 0;
+                width: 100%;
+                font-size: 0.8rem;
+                padding: 8px 4px;
+                border-radius: 8px;
+            }
+            .input-box {
+                padding: 12px;
+                margin-bottom: 12px;
+            }
+            .input-box h3 {
+                font-size: 0.95rem;
+                margin: 0 0 8px;
+            }
+            input {
+                width: 110px;
+                font-size: 1.25rem;
+                padding: 6px;
+            }
+
+            .rank-card { min-width: 100%; margin-bottom: 10px; }
+            th, td { padding: 8px 4px; font-size: 0.9rem; }
+
+            #registrationSection > div:last-child {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            #registrationSection table {
+                table-layout: fixed;
+                width: 100%;
+                min-width: 360px;
+            }
+            #registrationSection th,
+            #registrationSection td {
+                padding: 6px 2px;
+                font-size: 0.72rem;
+                line-height: 1.25;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            #registrationSection .pay-badge {
+                padding: 2px 5px;
+                font-size: 0.66rem;
+            }
+        }
+
         /* 커스텀 알림/모달 스타일 */
         #toastContainer {
             position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
@@ -340,7 +428,7 @@
 
     <div class="page-content">
         <div id="voiceStatusBanner">🔇 음성인식 꺼짐 (터치하여 켜기)</div>
-        <h1 id="raceTitle">부천시시의회 의장배 철인3종 트레일런 대회</h1>
+        <h1 id="raceTitle">부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회</h1>
 
         <div class="timer-box">
             <div class="info-text">경과 시간</div>
@@ -655,7 +743,7 @@
         function applyRaceYear(year) {
             if (!year) return;
             document.title = `${year} 부천시시의회 의장배 철인3종 트레일런 대회`;
-            document.getElementById('raceTitle').innerText = ` ${year} 부천시시의회 의장배 철인3종 트레일런 대회`;
+            document.getElementById('raceTitle').innerHTML = `${year} 부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회`;
         }
 
         let adminPassword = "20260321";
