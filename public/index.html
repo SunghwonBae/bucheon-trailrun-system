@@ -518,7 +518,7 @@
         <h1 id="raceTitle">부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회</h1>
 
         <div class="timer-box">
-            <div class="info-text">경과 시간</div>
+            <div id="timerLabel" class="info-text">대회 시작까지</div>
             <div id="timerDisplay">READY</div>
             <div id="startTimeInfo" class="info-text">경기일 2027.2.27(토) 08:30 출발</div>
 
@@ -917,6 +917,7 @@
             const diffMs = raceStartAt - now;
             const timerEl = document.getElementById('timerDisplay');
             const infoEl = document.getElementById('startTimeInfo');
+            document.getElementById('timerLabel').innerText = '대회 시작까지';
 
             infoEl.innerText = formatRaceDateLabel(raceStartAt);
 
@@ -1109,14 +1110,14 @@
 
             if (localStorage.getItem('admin_access') === 'granted') {
                 if (timerInterval) clearInterval(timerInterval);
-                document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
+                document.getElementById('timerLabel').innerText = "대회가 종료되었습니다.";
                 socket.emit('finish_race');
                 return;
             }
             showPrompt("대회 종료를 위해 비밀번호를 입력하세요.", (password) => {
                 if (password === adminPassword) {
                     if (timerInterval) clearInterval(timerInterval);
-                    document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
+                    document.getElementById('timerLabel').innerText = "대회가 종료되었습니다.";
                     socket.emit('finish_race');
                 } else if (password !== null) {
                     showToast("비밀번호가 틀렸습니다.");
@@ -1352,6 +1353,7 @@
                 isRaceStarted = true;
                 stopPreRaceTimer();
                 document.getElementById('timerDisplay').style.fontSize = '';
+                document.getElementById('timerLabel').innerText = '경과 시간';
                 updateBoardModeUI();
                 document.getElementById('countdownOverlay').style.display = 'none';
 
@@ -1369,7 +1371,7 @@
                 document.getElementById('startTimeInfo').innerText = "출발 시각: " + raceStartTime.toLocaleTimeString();
 
                 if (data.isFinished) {
-                    document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
+                    document.getElementById('timerLabel').innerText = '대회가 종료되었습니다.';
                     document.querySelector('.timer-box').style.background = "rgba(192, 57, 43, 0.78)";
                     document.getElementById('finishBtn').style.display = 'none';
                     document.getElementById('finishBibInput').style.display = 'none';
@@ -1390,7 +1392,7 @@
                 raceStartTime = null;
                 raceFinishTime = null;
                 document.getElementById('countdownOverlay').style.display = 'none';
-                document.querySelector('.timer-box .info-text').innerText = '경과 시간';
+                document.getElementById('timerLabel').innerText = '대회 시작';
                 document.querySelector('.timer-box').style.background = 'rgba(15, 23, 42, 0.62)';
                 startPreRaceTimer();
 
