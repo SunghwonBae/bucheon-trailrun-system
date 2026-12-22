@@ -3,66 +3,216 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>부천트라이 산악마라톤대회</title>
+    <title>부천시시의회 의장배 철인3종 트레일런 대회</title>
     <style>
-        body { font-family: 'Pretendard', sans-serif; background: #f4f6f9; margin: 0; padding: 10px; text-align: center; }
-        
-        /* 상단 타이머 섹션 */
-        .timer-box { 
-            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
-            color: #fff; 
-            padding: 30px; 
-            border-radius: 20px; 
-            margin-bottom: 25px; 
-            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
         }
-        #timerDisplay { font-size: 5rem; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 4px 6px rgba(0,0,0,0.2); margin: 10px 0; line-height: 1.1; }
-        .info-text { font-size: 1.1rem; color: #ecf0f1; font-weight: 500; opacity: 0.9; }
-        
+
+        /* =========================================================
+           배경: 구글 드라이브 사진 불규칙 콜라주 + 펄럭임 + 하단 그라데이션
+           ========================================================= */
+        .photo-wall-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 920px; /* 참가 명단 박스 뒤까지 충분히 내려오도록 설정 */
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+            background: #1a232e;
+        }
+
+        #photoCollage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .collage-photo {
+            position: absolute;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+            background: #2c3e50;
+            transform-origin: top center;
+            animation: flutter var(--dur, 7s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+
+        .collage-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: contrast(1.03) saturate(1.05);
+        }
+
+        /* 바람에 살짝 펄럭이는 미세한 움직임 */
+        @keyframes flutter {
+            0% {
+                transform: rotate(var(--rot, 0deg)) skewX(0deg) translateY(0px);
+            }
+            50% {
+                transform: rotate(calc(var(--rot, 0deg) + 0.8deg)) skewX(0.6deg) translateY(-2px);
+            }
+            100% {
+                transform: rotate(calc(var(--rot, 0deg) - 0.6deg)) skewX(-0.5deg) translateY(1px);
+            }
+        }
+
+        /* 상단 가독성 + 하단 #f4f6f9 배경으로 부드럽게 녹아드는 그라데이션 */
+        .photo-wall-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: linear-gradient(
+                to bottom,
+                rgba(15, 23, 42, 0.42) 0%,
+                rgba(15, 23, 42, 0.30) 28%,
+                rgba(244, 246, 249, 0.35) 55%,
+                rgba(244, 246, 249, 0.78) 78%,
+                rgba(244, 246, 249, 1) 96%,
+                #f4f6f9 100%
+            );
+        }
+
+        /* 실제 콘텐츠 레이어 (배경 위) */
+        .page-content {
+            position: relative;
+            z-index: 30;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 14px 40px;
+        }
+
+        #raceTitle {
+            color: #ffffff;
+            font-size: 2.1rem;
+            font-weight: 900;
+            margin: 10px 0 22px;
+            text-shadow: 0 3px 14px rgba(0, 0, 0, 0.65);
+            letter-spacing: -0.5px;
+        }
+
+        /* 상단 타이머 섹션 (글래스모피즘) */
+        .timer-box {
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            padding: 32px 24px;
+            border-radius: 22px;
+            margin: 0 auto 30px;
+            max-width: 720px;
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
+        }
+        #timerDisplay {
+            font-size: 5rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            margin: 8px 0;
+            line-height: 1.1;
+            letter-spacing: 2px;
+        }
+        .info-text {
+            font-size: 1.05rem;
+            color: #f1f5f9;
+            font-weight: 500;
+            opacity: 0.95;
+        }
+
         /* 버튼 스타일 통일 */
-        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn { 
-            color: white; border: none; padding: 10px 20px; border-radius: 5px; 
-            cursor: pointer; font-size: 1rem; margin: 5px; font-weight: bold;
+        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
+            color: white;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 5px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        #startBtn:hover, #resetBtn:hover, #goAdminBtn:hover, #finishBtn:hover, #registerBtn:hover, #infoBtn:hover, #logoutBtn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
         }
         #startBtn { background: #e74c3c; }
         #playerBtn { background: #27ae60; }
-        #registerBtn { background: #27ae60; }
-        #infoBtn { background: #16a085; }
+        #registerBtn { background: #22c55e; }
+        #infoBtn { background: #14b8a6; }
         #resetBtn { background: #95a5a6; }
-        #goAdminBtn { background: #34495e; }
-        #logoutBtn { background: #7f8c8d; }
+        #goAdminBtn { background: #334155; }
+        #logoutBtn { background: #64748b; }
         #finishBtn { background: #8e44ad; }
 
         /* 입력 섹션 */
-        .input-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        input { font-size: 2rem; width: 150px; text-align: center; padding: 10px; border: 2px solid #3498db; border-radius: 8px; }
+        .input-box {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        input {
+            font-size: 2rem;
+            width: 150px;
+            text-align: center;
+            padding: 10px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+        }
 
-        /* 순위표 레이아웃 */
-        .rank-container { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-        .rank-card { flex: 1; min-width: 300px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .rank-header { padding: 10px; color: white; font-weight: bold; }
-        
-        .senior-header { background: #2980b9; } /* 장년부 파랑 */
-        .junior-header { background: #27ae60; } /* 청년부 초록 */
-        .female-header { background: #8e44ad; } /* 여자부 보라 */
+        /* 순위표 & 명단 카드 (반투명 화이트로 뒤쪽 사진이 은은하게 비침) */
+        .rank-container { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .rank-card {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+        }
+        .rank-header { padding: 14px 18px; color: white; font-weight: bold; }
+
+        .senior-header { background: #2980b9; }
+        .junior-header { background: #27ae60; }
+        .female-header { background: #8e44ad; }
 
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 8px; text-align: center; border-bottom: 1px solid #eee; font-size: 0.9rem; }
-        th { background: #f8f9fa; color: #555; font-size: 0.8rem; }
-        
-        /* 1,2,3위 강조 (순위 카드에만 적용) */
+        th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid rgba(226, 232, 240, 0.8); font-size: 0.92rem; }
+        th { background: rgba(248, 250, 252, 0.9); color: #475569; font-size: 0.84rem; font-weight: 700; }
+
         #seniorList tr:nth-child(1) td,
         #juniorList tr:nth-child(1) td,
         #femaleList tr:nth-child(1) td { font-weight: bold; color: #2980b9; }
 
         /* 입금 상태 배지 */
         .pay-badge {
-            display: inline-block; padding: 3px 9px; border-radius: 999px;
+            display: inline-block; padding: 3px 10px; border-radius: 999px;
             font-size: 0.8rem; font-weight: bold;
         }
-        .pay-y { background: #d4edda; color: #155724; }
-        .pay-n { background: #f8d7da; color: #721c24; }
-        .pay-f { background: #e2e3e5; color: #383d41; }
+        .pay-y { background: #dcfce7; color: #166534; }
+        .pay-n { background: #fee2e2; color: #991b1b; }
+        .pay-f { background: #e2e8f0; color: #334155; }
 
         /* 선수 등록 모달 폼 */
         .reg-modal-box { width: 340px; max-width: 92vw; text-align: left; }
@@ -74,17 +224,18 @@
             padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
             text-align: left;
         }
-        .reg-note { font-size: 0.78rem; color: #64748b; margin: 6px 0 14px; line-height: 1.4; } 
+        .reg-note { font-size: 0.78rem; color: #64748b; margin: 6px 0 14px; line-height: 1.4; }
 
         /* 모바일 반응형 스타일 */
         @media (max-width: 768px) {
-            h1 { font-size: 1.2rem; margin: 15px 0; }
+            .photo-wall-wrapper { height: 760px; }
+            .page-content { padding: 18px 8px 30px; }
+            #raceTitle { font-size: 1.35rem; margin: 12px 0 16px; }
             #timerDisplay { font-size: 3.2rem; }
-            .timer-box { padding: 20px; }
+            .timer-box { padding: 22px 16px; border-radius: 16px; }
             .rank-card { min-width: 100%; margin-bottom: 10px; }
             th, td { padding: 8px 4px; font-size: 0.9rem; }
-            
-            /* 버튼을 2열로 배치하여 터치 영역 확보 */
+
             .timer-box > div:last-child {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
@@ -94,11 +245,7 @@
                 margin: 0; width: 100%; font-size: 0.95rem; padding: 12px 0;
             }
             input { width: 120px; font-size: 1.5rem; }
-        }
 
-        /* 모바일(아이폰 16 세로 포함) 신청자 목록 1줄 유지 정비 */
-        @media (max-width: 768px) {
-            body { padding: 6px; }
             #registrationSection > div:last-child {
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
@@ -110,7 +257,7 @@
             }
             #registrationSection th,
             #registrationSection td {
-                padding: 5px 2px;
+                padding: 6px 2px;
                 font-size: 0.72rem;
                 line-height: 1.25;
                 white-space: nowrap;
@@ -123,14 +270,14 @@
             }
         }
 
-        /* [추가] 커스텀 알림/모달 스타일 */
+        /* 커스텀 알림/모달 스타일 */
         #toastContainer {
             position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
             z-index: 4000; display: flex; flex-direction: column; align-items: center; gap: 10px;
             pointer-events: none;
         }
         .toast-message {
-            background: rgba(0,0,0,0.8); color: white; padding: 12px 24px; border-radius: 25px;
+            background: rgba(0,0,0,0.85); color: white; padding: 12px 24px; border-radius: 25px;
             font-size: 1rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateY(-10px);
         }
         .toast-message.show { opacity: 1; transform: translateY(0); }
@@ -152,7 +299,6 @@
         .btn-confirm-no { background: #95a5a6; color: white; }
         .btn-alert-ok { background: #3498db; color: white; width: 100%; }
 
-        /* [추가] 카운트다운 스타일 */
         .countdown-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.85); display: none;
@@ -169,17 +315,13 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* [추가] 음성인식 배너 스타일 */
         #voiceStatusBanner {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 50px;
             background: #34495e; color: white; text-align: center; line-height: 50px;
             font-weight: bold; z-index: 3000; cursor: pointer;
         }
-        #voiceStatusBanner.listening {
-            background: #e74c3c;
-        }
+        #voiceStatusBanner.listening { background: #e74c3c; }
 
-        /* [추가] SOS 풀스크린 경고 */
         #sosOverlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(231, 76, 60, 0.9); z-index: 9999; display: none;
@@ -190,94 +332,103 @@
     </style>
 </head>
 <body>
-    <div id="voiceStatusBanner">🔇 음성인식 꺼짐 (터치하여 켜기)</div>
-    <h1 id="raceTitle">🏃부천트라이 산악마라톤대회</h1>
-    <div class="timer-box">
-        <div class="info-text">경과 시간</div>
-        <div id="timerDisplay">READY</div>
-        <div id="startTimeInfo" class="info-text">[관리자는 관리자설정 버튼으로 로그인하세요.]</div>
-        
-        <div style="margin-top: 15px;">
-            <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
-            <button id="infoBtn" onclick="openRaceInfo()">📋 대회요강</button>
-            <button id="startBtn" onclick="startRace()" style="display: none;">🔫 대회 출발</button>
-            <button id="goAdminBtn" onclick="goToAdmin()">⚙️ 관리자 설정</button>
-            <button id="logoutBtn" onclick="logoutAdmin()" style="display: none;">🔓 관리자 로그아웃</button>
-            <button id="finishBtn" onclick="finishRace()" style="display: none;">🏁 대회 종료</button>
-        </div>
+    <!-- 배경 사진 콜라주 벽 + 그라데이션 오버레이 -->
+    <div class="photo-wall-wrapper" aria-hidden="true">
+        <div id="photoCollage"></div>
+        <div class="photo-wall-overlay"></div>
     </div>
 
-    <div id="finishBibInput" class="input-box" style="display: none;">
-        <h3>🏁 완주배번 입력후 Enter</h3>
-        <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
-            <input type="number" id="bibInput" inputmode="numeric" placeholder="000">
-        </div>
-    </div>
+    <div class="page-content">
+        <div id="voiceStatusBanner">🔇 음성인식 꺼짐 (터치하여 켜기)</div>
+        <h1 id="raceTitle">부천시시의회 의장배 철인3종 트레일런 대회</h1>
 
-    <div class="container">
-        <!-- 대회 출발 전: 등록 선수 목록 (전화번호 제외) -->
-        <div id="registrationSection" class="rank-card" style="width: 100%; margin-bottom: 20px;">
-            <div class="rank-header" style="background: #2c3e50; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                <span>📝 참가 등록 선수 명단 (총 <span id="registeredCount">0</span>명)</span>
-                <span id="registrationStatusBadge" style="font-size: 0.85rem; background: #27ae60; padding: 3px 10px; border-radius: 999px;">등록 접수 중</span>
-            </div>
-            <div style="max-height: 500px; overflow-y: auto;">
-                <table>
-                    <thead style="position: sticky; top: 0; background: #f8f9fa; z-index: 1;">
-                        <tr>
-                            <th>번호</th>
-                            <th>배번</th>
-                            <th>부문</th>
-                            <th>이름</th>
-                            <th>성별</th>
-                            <th>소속</th>
-                            <th>입금여부</th>
-                        </tr>
-                    </thead>
-                    <tbody id="registeredList"></tbody>
-                </table>
+        <div class="timer-box">
+            <div class="info-text">경과 시간</div>
+            <div id="timerDisplay">READY</div>
+            <div id="startTimeInfo" class="info-text">[관리자는 관리자설정 버튼으로 로그인하세요.]</div>
+
+            <div style="margin-top: 18px;">
+                <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
+                <button id="infoBtn" onclick="openRaceInfo()">📋 대회요강</button>
+                <button id="startBtn" onclick="startRace()" style="display: none;">🔫 대회 출발</button>
+                <button id="goAdminBtn" onclick="goToAdmin()">⚙️ 관리자 설정</button>
+                <button id="logoutBtn" onclick="logoutAdmin()" style="display: none;">🔓 관리자 로그아웃</button>
+                <button id="finishBtn" onclick="finishRace()" style="display: none;">🏁 대회 종료</button>
             </div>
         </div>
 
-        <!-- 대회 출발 후: 미골인자 / 순위 / 완주자 기록 -->
-        <div id="raceResultsSection" style="display: none;">
-            <div id="missingSection" class="rank-card" style="display: none; width: 100%; border: 2px solid #e74c3c; margin-bottom: 20px;">
-                <div class="rank-header" style="background: #e74c3c;">⚠️ 미골인자 현황 (잔여 <span id="missingCount">0</span>명)</div>
-                <table>
-                    <thead><tr><th> </th><th>배번</th><th>이름</th><th>소속</th><th>연락처</th></tr></thead>
-                    <tbody id="missingList"></tbody>
-                </table>
+        <div id="finishBibInput" class="input-box" style="display: none;">
+            <h3>🏁 완주배번 입력후 Enter</h3>
+            <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
+                <input type="number" id="bibInput" inputmode="numeric" placeholder="000">
             </div>
+        </div>
 
-            <div class="rank-container">
-                <div class="rank-card">
-                    <div class="rank-header senior-header">🏃‍♂️ 남자 장년부 (<span id="seniorYearText"></span>)</div>
-                    <table><tbody id="seniorList"></tbody></table>
+        <div class="container">
+            <!-- 대회 출발 전: 등록 선수 목록 (전화번호 제외) -->
+            <div id="registrationSection" class="rank-card" style="width: 100%; margin-bottom: 20px;">
+                <div class="rank-header" style="background: rgba(30, 41, 59, 0.94); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <span>📝 참가 등록 선수 명단 (총 <span id="registeredCount">0</span>명)</span>
+                    <span id="registrationStatusBadge" style="font-size: 0.85rem; background: #22c55e; padding: 4px 12px; border-radius: 999px;">등록 접수 중</span>
                 </div>
-                <div class="rank-card">
-                    <div class="rank-header junior-header">🏃‍♂️ 남자 청년부 (<span id="juniorYearText"></span>)</div>
-                    <table><tbody id="juniorList"></tbody></table>
-                </div>
-                <div class="rank-card">
-                    <div class="rank-header female-header">🏃‍♀️ 여자 통합</div>
-                    <table><tbody id="femaleList"></tbody></table>
-                </div>
-            </div>
-
-            <div class="rank-card" style="margin-top: 20px; width: 100%;">
-                <div class="rank-header" style="background: #34495e;">🏁 전체 완주자 기록 (최신순)</div>
-                <div style="max-height: 400px; overflow-y: auto;">
+                <div style="max-height: 540px; overflow-y: auto;">
                     <table>
-                        <thead style="position: sticky; top: 0; background: #f8f9fa; z-index: 1;">
+                        <thead style="position: sticky; top: 0; background: rgba(248, 250, 252, 0.95); z-index: 1;">
                             <tr>
-                                <th> </th>
+                                <th>번호</th>
                                 <th>배번</th>
+                                <th>부문</th>
                                 <th>이름</th>
-                                <th>공식 기록 (심판)</th>
+                                <th>성별</th>
+                                <th>소속</th>
+                                <th>입금여부</th>
                             </tr>
                         </thead>
-                        <tbody id="allFinishedList"></tbody>
+                        <tbody id="registeredList"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- 대회 출발 후: 미골인자 / 순위 / 완주자 기록 -->
+            <div id="raceResultsSection" style="display: none;">
+                <div id="missingSection" class="rank-card" style="display: none; width: 100%; border: 2px solid #e74c3c; margin-bottom: 20px;">
+                    <div class="rank-header" style="background: #e74c3c;">⚠️ 미골인자 현황 (잔여 <span id="missingCount">0</span>명)</div>
+                    <table>
+                        <thead><tr><th> </th><th>배번</th><th>이름</th><th>소속</th><th>연락처</th></tr></thead>
+                        <tbody id="missingList"></tbody>
+                    </table>
+                </div>
+
+                <div class="rank-container">
+                    <div class="rank-card">
+                        <div class="rank-header senior-header">🏃‍♂️ 남자 장년부 (<span id="seniorYearText"></span>)</div>
+                        <table><tbody id="seniorList"></tbody></table>
+                    </div>
+                    <div class="rank-card">
+                        <div class="rank-header junior-header">🏃‍♂️ 남자 청년부 (<span id="juniorYearText"></span>)</div>
+                        <table><tbody id="juniorList"></tbody></table>
+                    </div>
+                    <div class="rank-card">
+                        <div class="rank-header female-header">🏃‍♀️ 여자 통합</div>
+                        <table><tbody id="femaleList"></tbody></table>
+                    </div>
+                </div>
+
+                <div class="rank-card" style="margin-top: 20px; width: 100%;">
+                    <div class="rank-header" style="background: #34495e;">🏁 전체 완주자 기록 (최신순)</div>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table>
+                            <thead style="position: sticky; top: 0; background: #f8f9fa; z-index: 1;">
+                                <tr>
+                                    <th> </th>
+                                    <th>배번</th>
+                                    <th>이름</th>
+                                    <th>공식 기록 (심판)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allFinishedList"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -361,7 +512,6 @@
         <div id="countdownNumber">5</div>
     </div>
 
-    <!-- [추가] SOS 오버레이 -->
     <div id="sosOverlay" onclick="this.style.display='none'">
         <div style="font-size: 5rem;">🚨 SOS 긴급 호출 🚨</div>
         <div id="sosMessage" style="font-size: 3rem; margin-top: 20px;"></div>
@@ -370,6 +520,101 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
+        /* =========================================================
+           구글 드라이브 폴더 내 실제 산악마라톤 사진 20장 불규칙 배치
+           ========================================================= */
+        const DRIVE_PHOTO_IDS = [
+            "1_-GUztOv3GHNUF5gAl_glcdEje6MxO1k",
+            "1VPp5mQCcMlLx2dqTKHMrjeNTs74ovU27",
+            "137cL95ru-lDEe_z4cwJYrd2O_sMcfYoC",
+            "11lC30D4OxAZjUI3sGhjIVDtLdK7fSPq8",
+            "1RbzEaRxRcHA4UOWfbDDwDnL1XoTes8Sg",
+            "1sKKOmkAftjoRaSqv1dofqlgoyyr-B3-u",
+            "1Td3qOFLIoMOsSZ6GSF22XeGqnA9H5sAi",
+            "15R5r81Eo5i6mayDxDzecGgVCO7HwIqP2",
+            "1vOstSsJzNjGkOcle2YZiR1EiKvC4h2WK",
+            "1GabDG5F7kJV1nBzktqhPkupZee_QSdHq",
+            "17eQwQKZuUouzNI-ZPAVnrjPiRmWeuGy_",
+            "1rWInfxj5ujdxBM49d0-2L31BtLsbt5cG",
+            "1xO4G5MWDbRSEPdgw02bnYHGy9mpYtFoq",
+            "1cGE7ETQlLEKIAgn1blu9huTYjMUwDKW0",
+            "155TEp0tdzZacYZsmA3PH1m-rme0ejcm8",
+            "1AsFlaDSN6Fu5tTFWeaUCo-aryfbn4uzj",
+            "1dfq5hbNmck2IDxbXLPUWbSb30J6Of3w_",
+            "1rsotQDNFKMP7dZj1DbaENJ1CPferXXOd",
+            "11T1UYu7i9_Op2F6J9-yVSfe_CgrO0zD1",
+            "16NTLP7PHY9GGZDRpDKpCn2L8xPIpkPGm"
+        ];
+
+        // 세로열 직선을 완전히 깨는 자유로운 좌표·크기·기울기·겹침(z) 프리셋
+        const COLLAGE_LAYOUT = [
+            { l: -4,  t: -2, w: 28, h: 240, r: -4,  z: 2 },
+            { l: 18,  t: -4, w: 30, h: 260, r: 3,   z: 3 },
+            { l: 42,  t: 1,  w: 26, h: 215, r: -2,  z: 4 },
+            { l: 62,  t: -3, w: 28, h: 255, r: 4,   z: 2 },
+            { l: 82,  t: 2,  w: 24, h: 230, r: -3,  z: 5 },
+
+            { l: -3,  t: 19, w: 25, h: 270, r: 5,   z: 4 },
+            { l: 14,  t: 22, w: 29, h: 225, r: -5,  z: 6 },
+            { l: 36,  t: 18, w: 27, h: 245, r: 2,   z: 5 },
+            { l: 57,  t: 20, w: 31, h: 235, r: -4,  z: 3 },
+            { l: 79,  t: 23, w: 26, h: 265, r: 4,   z: 6 },
+
+            { l: -2,  t: 43, w: 31, h: 240, r: -3,  z: 5 },
+            { l: 21,  t: 41, w: 26, h: 255, r: 6,   z: 4 },
+            { l: 40,  t: 44, w: 28, h: 220, r: -4,  z: 6 },
+            { l: 60,  t: 42, w: 25, h: 250, r: 3,   z: 5 },
+            { l: 78,  t: 45, w: 28, h: 235, r: -5,  z: 4 },
+
+            { l: -4,  t: 64, w: 27, h: 230, r: 4,   z: 3 },
+            { l: 16,  t: 66, w: 30, h: 245, r: -3,  z: 5 },
+            { l: 39,  t: 65, w: 29, h: 230, r: 5,   z: 4 },
+            { l: 61,  t: 63, w: 27, h: 240, r: -2,  z: 3 },
+            { l: 81,  t: 66, w: 25, h: 220, r: 3,   z: 2 }
+        ];
+
+        function buildDrivePhotoWall() {
+            const container = document.getElementById('photoCollage');
+            if (!container) return;
+
+            const isMobile = window.innerWidth <= 768;
+            DRIVE_PHOTO_IDS.forEach((id, idx) => {
+                const pos = COLLAGE_LAYOUT[idx % COLLAGE_LAYOUT.length];
+                const card = document.createElement('div');
+                card.className = 'collage-photo';
+
+                const widthPct = isMobile ? pos.w * 1.45 : pos.w;
+                const heightPx = isMobile ? Math.round(pos.h * 0.72) : pos.h;
+                const dur = (5.5 + (idx % 5) * 0.9).toFixed(1) + 's';
+                const delay = (-1 * (idx % 6) * 1.1).toFixed(1) + 's';
+
+                card.style.left = pos.l + '%';
+                card.style.top = pos.t + '%';
+                card.style.width = widthPct + '%';
+                card.style.height = heightPx + 'px';
+                card.style.zIndex = pos.z;
+                card.style.setProperty('--rot', pos.r + 'deg');
+                card.style.setProperty('--dur', dur);
+                card.style.setProperty('--delay', delay);
+
+                const img = document.createElement('img');
+                img.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
+                img.alt = '부천트라이 산악마라톤대회 사진';
+                img.loading = 'lazy';
+                img.onerror = function() {
+                    card.style.display = 'none';
+                };
+
+                card.appendChild(img);
+                container.appendChild(card);
+            });
+        }
+
+        buildDrivePhotoWall();
+
+        /* =========================================================
+           기존 대회 타이머 / 소켓 / 선수등록 스크립트 (그대로 유지)
+           ========================================================= */
         const socket = io();
         let raceStartTime = null;
         let raceFinishTime = null;
@@ -379,20 +624,20 @@
         let currentSeniorYear = 1978;
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
+
         function playBeep(type) {
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
             }
-            
+
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            
+
             osc.connect(gain);
             gain.connect(audioCtx.destination);
 
             if (type === 'count') {
-                osc.frequency.setValueAtTime(880, audioCtx.currentTime); 
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
                 gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
                 osc.start();
@@ -409,11 +654,11 @@
 
         function applyRaceYear(year) {
             if (!year) return;
-            document.title = `${year} 부천트라이 산악마라톤대회`;
-            document.getElementById('raceTitle').innerText = `🏃${year} 부천트라이 산악마라톤대회`;
+            document.title = `${year} 부천시시의회 의장배 철인3종 트레일런 대회`;
+            document.getElementById('raceTitle').innerText = ` ${year} 부천시시의회 의장배 철인3종 트레일런 대회`;
         }
 
-        let adminPassword = "20260321"; 
+        let adminPassword = "20260321";
         socket.on('receive_password', (pw) => {
              adminPassword = pw;
         });
@@ -492,9 +737,7 @@
         }
 
         function startRace() {
-            const triggerStart = () => {
-                socket.emit('start_race');
-            };
+            const triggerStart = () => { socket.emit('start_race'); };
 
             if (localStorage.getItem('admin_access') === 'granted') {
                 triggerStart();
@@ -512,7 +755,7 @@
         socket.on('countdown', (count) => {
             const overlay = document.getElementById('countdownOverlay');
             const num = document.getElementById('countdownNumber');
-            
+
             if (count > 0) {
                 overlay.style.display = 'flex';
                 num.innerText = count;
@@ -601,22 +844,16 @@
                     statusBadge.style.background = '#7f8c8d';
                 } else {
                     statusBadge.innerText = '등록 접수 중';
-                    statusBadge.style.background = '#27ae60';
+                    statusBadge.style.background = '#22c55e';
                 }
             }
         }
 
-        function openRaceInfo() {
-            window.open('/info.html', '_blank');
-        }
+        function openRaceInfo() { window.open('/info.html', '_blank'); }
 
         function openRegisterModal() {
-            if (isRegistrationClosed) {
-                return showToast('선수 등록이 마감되었습니다.');
-            }
-            if (isRaceStarted) {
-                return showToast('대회가 이미 출발했습니다.');
-            }
+            if (isRegistrationClosed) return showToast('선수 등록이 마감되었습니다.');
+            if (isRaceStarted) return showToast('대회가 이미 출발했습니다.');
             document.getElementById('registerModal').style.display = 'flex';
             document.getElementById('regName').focus();
         }
@@ -629,9 +866,7 @@
             const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 11);
             if (digits.length <= 3) return digits;
             if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-            if (digits.length <= 10) {
-                return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-            }
+            if (digits.length <= 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
             return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
         }
 
@@ -670,18 +905,10 @@
             const phoneFormatted = formatPhoneNumber(document.getElementById('regPhone').value);
             document.getElementById('regPhone').value = phoneFormatted;
 
-            if (!name) {
-                document.getElementById('regName').focus();
-                return showToast('이름을 입력해주세요.');
-            }
-            if (!gender) {
-                document.getElementById('regGender').focus();
-                return showToast('성별을 선택해주세요.');
-            }
-            if (!/^\d{4}$/.test(birthYearStr)) {
-                document.getElementById('regBirthYear').focus();
-                return showToast('출생년도는 숫자 4자리로 입력해주세요. (예: 1982)');
-            }
+            if (!name) { document.getElementById('regName').focus(); return showToast('이름을 입력해주세요.'); }
+            if (!gender) { document.getElementById('regGender').focus(); return showToast('성별을 선택해주세요.'); }
+            if (!/^\d{4}$/.test(birthYearStr)) { document.getElementById('regBirthYear').focus(); return showToast('출생년도는 숫자 4자리로 입력해주세요. (예: 1982)'); }
+
             const maxBirthYear = new Date().getFullYear();
             const birthYearNum = Number(birthYearStr);
             if (birthYearNum < 1900 || birthYearNum > maxBirthYear) {
@@ -787,7 +1014,7 @@
                 isRaceStarted = true;
                 updateBoardModeUI();
                 document.getElementById('countdownOverlay').style.display = 'none';
-                
+
                 raceStartTime = getRealTime(data.startTime);
                 raceFinishTime = data.finishTime ? getRealTime(data.finishTime) : null;
 
@@ -798,12 +1025,12 @@
                 if (localStorage.getItem('admin_access') === 'granted') {
                     document.getElementById('finishBtn').style.display = 'inline-block';
                 }
-                
+
                 document.getElementById('startTimeInfo').innerText = "출발 시각: " + raceStartTime.toLocaleTimeString();
-                
+
                 if (data.isFinished) {
                     document.querySelector('.timer-box .info-text').innerText = "대회가 종료되었습니다.";
-                    document.querySelector('.timer-box').style.background = "linear-gradient(135deg, #c0392b 0%, #e74c3c 100%)";
+                    document.querySelector('.timer-box').style.background = "rgba(192, 57, 43, 0.78)";
                     document.getElementById('finishBtn').style.display = 'none';
                     document.getElementById('finishBibInput').style.display = 'none';
                     document.getElementById('voiceStatusBanner').style.display = 'none';
@@ -825,7 +1052,7 @@
                 document.getElementById('countdownOverlay').style.display = 'none';
                 document.getElementById('timerDisplay').innerText = 'READY';
                 document.querySelector('.timer-box .info-text').innerText = '경과 시간';
-                document.querySelector('.timer-box').style.background = 'linear-gradient(135deg, #2c3e50 0%, #3498db 100%)';
+                document.querySelector('.timer-box').style.background = 'rgba(15, 23, 42, 0.62)';
                 document.getElementById('startTimeInfo').innerText = '[관리자는 관리자설정 버튼으로 로그인부탁드립니다.]';
 
                 const startBtn = document.getElementById('startBtn');
@@ -846,12 +1073,12 @@
             if (!raceStartTime) return;
             const now = raceFinishTime ? raceFinishTime : new Date();
             const diff = now - raceStartTime;
-            
+
             const h = Math.floor(diff / (1000 * 60 * 60));
             const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
             const s = Math.floor((diff % (1000 * 60)) / 1000);
 
-            document.getElementById('timerDisplay').innerText = 
+            document.getElementById('timerDisplay').innerText =
                 `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
         }
 
@@ -875,7 +1102,7 @@
             overlay.style.display = 'flex';
             playBeep('start');
         });
-        
+
         socket.on('update_ui', (data) => {
             const count = data.notFinished.length;
             const missingSection = document.getElementById('missingSection');
@@ -899,7 +1126,6 @@
             runners.forEach((r, index) => {
                 const recordMs = getRealTime(r.finishTime) - getRealTime(r.startTime);
                 const recordStr = new Date(recordMs).toISOString().substr(11, 8);
-
                 const row = `<tr>
                     <td>${index + 1}</td>
                     <td>${r.bibNumber}</td>
@@ -915,9 +1141,8 @@
             tbody.innerHTML = '';
             const totalCount = runners.length;
             runners.forEach((r, index) => {
-                const manualRecord = r.finishTime && r.startTime ? 
+                const manualRecord = r.finishTime && r.startTime ?
                     new Date(getRealTime(r.finishTime) - getRealTime(r.startTime)).toISOString().substr(11, 8) : "-";
-                
                 const row = `<tr>
                     <td>${totalCount - index}</td>
                     <td>${r.bibNumber}</td>
