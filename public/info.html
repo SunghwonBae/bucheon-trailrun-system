@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>부천트라이 산악마라톤대회 - 대회요강</title>
+    <title>부천시시의회 의장배 철인3종 트레일런 대회 - 대회요강</title>
     <style>
+        * { box-sizing: border-box; }
         body {
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
             background: #f4f6f9;
@@ -18,12 +19,12 @@
             margin: 0 auto;
         }
         .header-card {
-            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
             color: #fff;
             padding: 28px 24px;
             border-radius: 16px;
             margin-bottom: 20px;
-            box-shadow: 0 8px 20px rgba(44, 62, 80, 0.15);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
             text-align: center;
         }
         .header-card h1 {
@@ -33,8 +34,8 @@
         }
         .header-card p {
             margin: 0;
-            opacity: 0.9;
-            font-size: 0.95rem;
+            opacity: 0.92;
+            font-size: 0.98rem;
         }
         .info-card {
             background: #fff;
@@ -45,27 +46,85 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
         .info-card h2 {
-            margin: 0 0 12px;
+            margin: 0 0 14px;
             font-size: 1.15rem;
-            color: #2c3e50;
+            color: #0f172a;
             padding-bottom: 8px;
             border-bottom: 2px solid #edf2f7;
         }
-        .placeholder-note {
-            background: #fff8e1;
-            border-left: 4px solid #f39c12;
-            padding: 12px 14px;
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.96rem;
+        }
+        .info-table th,
+        .info-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #eef2f7;
+            vertical-align: top;
+            text-align: left;
+        }
+        .info-table th {
+            width: 140px;
+            color: #334155;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .info-table tr:last-child th,
+        .info-table tr:last-child td {
+            border-bottom: none;
+        }
+        .note-warn {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 0.82rem;
+            color: #b45309;
+        }
+        .link-btn {
+            display: inline-block;
+            background: #22c55e;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            padding: 7px 14px;
             border-radius: 8px;
-            color: #7d5a00;
-            font-size: 0.95rem;
-            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+        .contact-list {
+            margin: 0;
+            padding-left: 18px;
+        }
+        .contact-list li {
+            margin-bottom: 4px;
+        }
+        .contact-list a {
+            color: #2563eb;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .contact-list a:hover {
+            text-decoration: underline;
         }
         .btn-row {
-            text-align: center;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
             margin-top: 24px;
         }
+        .btn-reg {
+            background: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+        }
         .btn-close {
-            background: #34495e;
+            background: #334155;
             color: #fff;
             border: none;
             padding: 12px 24px;
@@ -74,41 +133,130 @@
             font-weight: bold;
             cursor: pointer;
         }
+        @media (max-width: 640px) {
+            .info-table th,
+            .info-table td {
+                display: block;
+                width: 100%;
+                padding: 6px 4px;
+            }
+            .info-table th {
+                padding-bottom: 2px;
+                border-bottom: none;
+                color: #475569;
+            }
+        }
     </style>
 </head>
 <body>
     <main class="container">
         <header class="header-card">
-            <h1 id="infoTitle">📋 부천트라이 산악마라톤대회 대회요강</h1>
+            <h1 id="infoTitle">📋 2027 부천시시의회 의장배 철인3종 트레일런 대회 요강</h1>
             <p>대회 안내 및 참가 요강</p>
         </header>
 
-        <div class="placeholder-note">
-            ※ 본 대회요강 페이지의 세부 내용은 추후 업데이트될 예정입니다.
-        </div>
-
         <section class="info-card">
-            <h2>1. 대회 개요 (일시 / 장소)</h2>
-            <p>추후 안내 예정입니다.</p>
+            <h2>1. 대회 개요</h2>
+            <table class="info-table">
+                <tr>
+                    <th>대회명</th>
+                    <td>2027년 부천시시의회 의장배 철인3종 트레일런 대회</td>
+                </tr>
+                <tr>
+                    <th>일시</th>
+                    <td>2027년 2월 27일 (토요일) 08:00 ~ 11:00 (08:30 출발)</td>
+                </tr>
+                <tr>
+                    <th>선수등록</th>
+                    <td>당일 오전 07:30 ~ 08:00 까지 배번 배부</td>
+                </tr>
+                <tr>
+                    <th>장소</th>
+                    <td>부천종합경기장 트랙 (경기 부천시 원미구 소사로 482)</td>
+                </tr>
+                <tr>
+                    <th>주최</th>
+                    <td>부천시 체육회</td>
+                </tr>
+                <tr>
+                    <th>주관</th>
+                    <td>부천트라이</td>
+                </tr>
+            </table>
         </section>
 
         <section class="info-card">
-            <h2>2. 참가 부문 및 코스 안내</h2>
-            <p>추후 안내 예정입니다.</p>
+            <h2>2. 참가 안내 및 접수</h2>
+            <table class="info-table">
+                <tr>
+                    <th>접수기간</th>
+                    <td>
+                        2027년 1월 4일부터 2026년 2월 15일 참가비 입금자 선착순 300명
+                        <span class="note-warn">※ 접수기간 연도 표기 확인 필요</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>참가부문</th>
+                    <td>산악코스 런 11km</td>
+                </tr>
+                <tr>
+                    <th>참가자격</th>
+                    <td>만 18세 이상의 신체 건강한 남,녀 (선착순 300명)</td>
+                </tr>
+                <tr>
+                    <th>신청방법</th>
+                    <td><a class="link-btn" href="/">선수등록 바로가기</a></td>
+                </tr>
+            </table>
         </section>
 
         <section class="info-card">
-            <h2>3. 참가비 및 입금 안내</h2>
-            <p>추후 안내 예정입니다.</p>
+            <h2>3. 참가비 및 진행방법</h2>
+            <table class="info-table">
+                <tr>
+                    <th>참가비</th>
+                    <td>3만원</td>
+                </tr>
+                <tr>
+                    <th>입금계좌</th>
+                    <td>토스뱅크 1002-8523-4937 배성훤</td>
+                </tr>
+                <tr>
+                    <th>진행방법</th>
+                    <td>경기진행은 건타임으로 하며, 부천트라이에서 진행함 (*GPX파일 제공)</td>
+                </tr>
+            </table>
         </section>
 
         <section class="info-card">
-            <h2>4. 시상 및 유의사항</h2>
-            <p>추후 안내 예정입니다.</p>
+            <h2>4. 시상 및 문의</h2>
+            <table class="info-table">
+                <tr>
+                    <th>시상</th>
+                    <td>
+                        <ul class="contact-list">
+                            <li>1979년생까지 남자 1위, 2위, 3위</li>
+                            <li>1980년생부터 남자 1위, 2위, 3위</li>
+                            <li>여자 1위, 2위, 3위</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <th>문의</th>
+                    <td>
+                        <ul class="contact-list">
+                            <li>부천트라이 회장 배성훤 : 010-6209-3061</li>
+                            <li>부천트라이 총무 이성훈 : 010-5166-3803</li>
+                            <li><a href="https://cafe.naver.com/swimbikerun" target="_blank" rel="noopener noreferrer">네이버카페 (https://cafe.naver.com/swimbikerun)</a></li>
+                        </ul>
+                    </td>
+                </tr>
+            </table>
         </section>
 
         <div class="btn-row">
-            <button class="btn-close" onclick="window.close()">창 닫기</button>
+            <a class="btn-reg" href="/">📝 선수등록 페이지로 이동</a>
+            <button class="btn-close" type="button" onclick="window.close()">창 닫기</button>
         </div>
     </main>
 
@@ -117,8 +265,8 @@
         const socket = io();
         function applyRaceYear(year) {
             if (!year) return;
-            document.title = `${year} 부천트라이 산악마라톤대회 - 대회요강`;
-            document.getElementById('infoTitle').innerText = `📋 ${year} 부천트라이 산악마라톤대회 대회요강`;
+            document.title = `${year} 부천시시의회 의장배 철인3종 트레일런 대회 - 대회요강`;
+            document.getElementById('infoTitle').innerText = `📋 ${year} 부천시시의회 의장배 철인3종 트레일런 대회 요강`;
         }
         socket.on('current_settings', (data) => {
             if (data.raceYear) applyRaceYear(data.raceYear);
