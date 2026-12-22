@@ -364,24 +364,26 @@
                 letter-spacing: 1px;
             }
             #startTimeInfo {
-                font-size: 0.72rem;
+                font-size: 1.02rem;
+                font-weight: 700;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                margin-top: 2px;
+                margin-top: 4px;
             }
             .timer-box > div:last-child {
-                margin-top: 10px !important;
+                margin-top: 12px !important;
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 6px;
             }
             #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
                 margin: 0;
                 width: 100%;
-                font-size: 0.8rem;
+                font-size: 0.78rem;
                 padding: 8px 4px;
                 border-radius: 8px;
+                white-space: nowrap;
             }
             .input-box {
                 padding: 12px;
