@@ -267,11 +267,26 @@
             margin-bottom: 8px;
         }
         .reg-pledge-box ol {
-            margin: 5px 0 0;
-            padding-left: 16px;
+            list-style: none;
+            counter-reset: pledge-item;
+            margin: 6px 0 0;
+            padding: 0;
         }
         .reg-pledge-box li {
-            margin-bottom: 4px;
+            counter-increment: pledge-item;
+            position: relative;
+            padding-left: 20px;
+            margin-bottom: 5px;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+        .reg-pledge-box li::before {
+            content: counter(pledge-item) ".";
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 700;
+            color: #475569;
         }
         .reg-agree-label {
             display: flex !important;
