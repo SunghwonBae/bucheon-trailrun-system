@@ -247,7 +247,7 @@
         }
         .reg-modal-title { margin: 0; font-size: 1.2rem; text-align: center; color: #2c3e50; }
         .reg-field { margin-bottom: 11px; }
-        .reg-field label { display: block; font-size: 0.85rem; font-weight: bold; color: #34495e; margin-bottom: 4px; }
+        .reg-field label { display: block; text-align: left; font-size: 0.85rem; font-weight: bold; color: #34495e; margin-bottom: 4px; }
         .reg-field input:not([type="checkbox"]), .reg-field select {
             width: 100%; box-sizing: border-box; font-size: 0.95rem;
             padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -276,6 +276,8 @@
         .reg-agree-label {
             display: flex !important;
             align-items: flex-start;
+            justify-content: flex-start;
+            text-align: left !important;
             gap: 8px;
             font-size: 0.82rem !important;
             font-weight: 700 !important;
@@ -425,17 +427,42 @@
                 font-size: 0.66rem;
             }
 
+            .info-modal-title {
+                font-size: 1.05rem;
+                line-height: 1.38;
+                padding-right: 28px;
+            }
             .info-modal-table th,
             .info-modal-table td {
                 display: block;
                 width: 100%;
-                padding: 5px 2px;
                 font-size: 0.84rem;
+                border-bottom: none;
             }
             .info-modal-table th {
-                padding-bottom: 1px;
+                padding: 10px 8px 4px;
+                margin-top: 6px;
+                font-weight: 800;
+                color: #0f172a;
+                background: #f1f5f9;
+                border-left: 3px solid #0f766e;
+                border-radius: 4px 4px 0 0;
+            }
+            .info-modal-table td {
+                padding: 6px 8px 10px 14px;
+                color: #334155;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .info-modal-table tr:last-child td {
                 border-bottom: none;
-                color: #475569;
+            }
+
+            #registrationSection th:nth-child(5),
+            #registrationSection td:nth-child(5) {
+                display: none;
+            }
+            #registrationSection table {
+                min-width: 0;
             }
         }
 
@@ -458,7 +485,7 @@
             z-index: 5400;
         }
         .custom-modal-box {
-            background: white; padding: 25px; border-radius: 15px; width: 400px;
+            background: white; padding: 25px; border-radius: 15px; width: 500px;
             text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.3);
         }
         .custom-modal-box.info-modal-box {
@@ -645,7 +672,7 @@
     <div id="raceInfoModal" class="custom-modal-overlay" onclick="if(event.target===this)closeRaceInfoModal()">
         <div class="custom-modal-box info-modal-box">
             <div class="modal-header-row">
-                <h3 id="infoModalTitle" class="info-modal-title">📋 2027 부천시시의회 의장배 철인3종 트레일런 대회 요강</h3>
+                <h3 id="infoModalTitle" class="info-modal-title">📋 2027 부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회 요강</h3>
                 <button type="button" class="modal-close-x" onclick="closeRaceInfoModal()" aria-label="대회요강 닫기">&times;</button>
             </div>
 
@@ -655,7 +682,7 @@
                     <tr><th>일시</th><td>2027년 2월 27일 (토요일) 08:00 ~ 11:00 (08:30 출발)</td></tr>
                     <tr><th>선수등록</th><td>당일 오전 07:30 ~ 08:00 까지 배번 배부</td></tr>
                     <tr><th>장소</th><td>부천종합경기장 트랙 (경기 부천시 원미구 소사로 482)</td></tr>
-                    <tr><th>주최/주관</th><td>주최: 부천시 체육회 / 주관: 부천트라이</td></tr>
+                    <tr><th>주최/주관</th><td>주최: 부천시 체육회 / 주관: 부천시 철인3종협회</td></tr>
                     <tr><th>접수기간</th><td>2027년 1월 4일부터 ~ 2월 15일 참가비 입금자 선착순 300명</td></tr>
                     <tr><th>참가부문</th><td>산악코스 런 11km</td></tr>
                     <tr><th>참가자격</th><td>만 18세 이상의 신체 건강한 남,녀 (선착순 300명)</td></tr>
@@ -986,7 +1013,7 @@
             }
             document.title = `${year} 부천시시의회 의장배 철인3종 트레일런 대회`;
             document.getElementById('raceTitle').innerHTML = `${year} 부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회`;
-            document.getElementById('infoModalTitle').innerText = `📋 ${year} 부천시시의회 의장배 철인3종 트레일런 대회 요강`;
+            document.getElementById('infoModalTitle').innerHTML = `📋 ${year} 부천시시의회 의장배<br class="mobile-br"> 철인3종 트레일런 대회 요강`;
             if (!isRaceStarted) {
                 updatePreRaceDisplay();
             }
@@ -1548,7 +1575,8 @@
             tbody.innerHTML = '';
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px;">아직 등록된 선수가 없습니다.</td></tr>';
+                const colspan = window.innerWidth <= 768 ? 6 : 7;
+                tbody.innerHTML = `<tr><td colspan="${colspan}" style="color:#888; padding:20px;">아직 등록된 선수가 없습니다.</td></tr>`;
                 return;
             }
 
