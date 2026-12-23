@@ -270,6 +270,30 @@ app.get('/api/runners/public', async (req, res) => {
     res.json(runners);
 });
 
+function normalizeConsentFields(body = {}) {
+    const data = {};
+    if (body.birthDate !== undefined) {
+        const trimmed = String(body.birthDate ?? '').trim();
+        data.birthDate = trimmed || null;
+    }
+    if (body.emergencyContact !== undefined) {
+        const trimmed = String(body.emergencyContact ?? '').trim();
+        data.emergencyContact = trimmed || null;
+    }
+    if (body.privacyAgreed !== undefined) {
+        data.privacyAgreed = Boolean(body.privacyAgreed);
+    }
+    if (body.pledgeAgreed !== undefined) {
+        data.pledgeAgreed = Boolean(body.pledgeAgreed);
+    }
+    if (body.agreedAt !== undefined) {
+        data.agreedAt = body.agreedAt ? new Date(body.agreedAt) : null;
+    } else if (data.privacyAgreed === true && data.pledgeAgreed === true) {
+        data.agreedAt = getKstDate();
+    }
+    return data;
+}
+
 // [API] 선수 직접 등록 (배번은 마감 후 부문별 일괄 배정하므로 등록 시점에는 미부여)
 app.post('/api/runners/register', async (req, res) => {
     try {
@@ -305,6 +329,8 @@ app.post('/api/runners/register', async (req, res) => {
         const division = getRunnerDivision(gender, birthYear, activeSeniorYear);
         const pendingBibNumber = `PENDING_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
+        const consentData = normalizeConsentFields(req.body);
+
         const createdRunner = await prisma.trailRunner.create({
             data: {
                 raceYear: targetYear,
@@ -315,6 +341,7 @@ app.post('/api/runners/register', async (req, res) => {
                 affiliation: affiliation || '없음',
                 phone,
                 paymentStatus: 'N',
+                ...consentData,
                 createdAt: getKstDate()
             },
             select: {
@@ -323,7 +350,12 @@ app.post('/api/runners/register', async (req, res) => {
                 name: true,
                 gender: true,
                 birthYear: true,
+                birthDate: true,
                 affiliation: true,
+                emergencyContact: true,
+                privacyAgreed: true,
+                pledgeAgreed: true,
+                agreedAt: true,
                 paymentStatus: true
             }
         });
@@ -414,14 +446,23 @@ app.get('/api/runners', async (req, res) => {
 app.put('/api/runners/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { paymentStatus, ...otherData } = req.body;
+        const { paymentStatus, bibNumber, name, gender, birthYear, affiliation, phone } = req.body;
+        const consentData = normalizeConsentFields(req.body);
+
+        const data = {
+            ...(bibNumber !== undefined && { bibNumber: String(bibNumber).trim() }),
+            ...(name !== undefined && { name: String(name).trim() }),
+            ...(gender !== undefined && { gender: String(gender).trim() }),
+            ...(birthYear !== undefined && { birthYear: birthYear === '' ? null : Number(birthYear) }),
+            ...(affiliation !== undefined && { affiliation: String(affiliation).trim() }),
+            ...(phone !== undefined && { phone: String(phone).trim() }),
+            ...(paymentStatus !== undefined && { paymentStatus }),
+            ...consentData
+        };
 
         const runner = await prisma.trailRunner.update({
             where: { id: Number(id) },
-            data: {
-                ...otherData,
-                paymentStatus: paymentStatus
-            }
+            data
         });
         res.json({ message: "수정되었습니다.", runner });
         await broadcastPublicRunners();
@@ -514,6 +555,18 @@ app.post('/api/runners/bulk', async (req, res) => {
             const rawBib = runner.bibNumber != null && String(runner.bibNumber).trim() !== ''
                 ? String(runner.bibNumber).trim()
                 : '마감후배정';
+            const consentData = normalizeConsentFields(runner);
+
+            const updateData = {
+                name: runner.name,
+                gender: runner.gender,
+                birthYear: Number.isNaN(parsedBirthYear) ? null : parsedBirthYear,
+                affiliation: runner.affiliation,
+                phone: String(runner.phone || ''),
+                ...(runner.paymentStatus && { paymentStatus: runner.paymentStatus }),
+                ...consentData
+            };
+
             return prisma.trailRunner.upsert({
                 where: {
                     raceYear_bibNumber: {
@@ -521,23 +574,11 @@ app.post('/api/runners/bulk', async (req, res) => {
                         bibNumber: rawBib
                     }
                 },
-                update: {
-                    name: runner.name,
-                    gender: runner.gender,
-                    birthYear: Number.isNaN(parsedBirthYear) ? null : parsedBirthYear,
-                    affiliation: runner.affiliation,
-                    phone: String(runner.phone || ''),
-                    ...(runner.paymentStatus && { paymentStatus: runner.paymentStatus })
-                },
+                update: updateData,
                 create: {
                     raceYear: currentYear,
                     bibNumber: rawBib,
-                    name: runner.name,
-                    gender: runner.gender,
-                    birthYear: Number.isNaN(parsedBirthYear) ? null : parsedBirthYear,
-                    affiliation: runner.affiliation,
-                    phone: String(runner.phone || ''),
-                    ...(runner.paymentStatus && { paymentStatus: runner.paymentStatus }),
+                    ...updateData,
                     createdAt: getKstDate(),
                     startTime: currentRaceStartTime
                 }

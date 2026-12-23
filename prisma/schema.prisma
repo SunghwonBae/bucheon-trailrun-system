@@ -19,7 +19,12 @@ model TrailRunner {
   // 선수 정보
   phone       String?           // 폰번호
   gender      String?           // 남여구분
-  birthYear   Int?              // 생년
+  birthYear        Int?              // 생년 (부문 구분/기존 호환용)
+  birthDate        String?           // 생년월일 (YYMMDD)
+  emergencyContact String?           // 비상연락처 (이름, 관계, 전화번호)
+  privacyAgreed    Boolean  @default(false)
+  pledgeAgreed     Boolean  @default(false)
+  agreedAt         DateTime?
   affiliation String?           // 소속
   note        String?           // 비고(기타사항)
 

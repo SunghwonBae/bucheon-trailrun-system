@@ -702,11 +702,21 @@
             </div>
             <form id="registerForm" onsubmit="submitRegistration(event)">
                 <div class="reg-field">
-                    <label for="regName">이름 *</label>
+                    <label for="regName">1. 신청자명 (본인이름) *</label>
                     <input type="text" id="regName" placeholder="홍길동" required>
                 </div>
                 <div class="reg-field">
-                    <label for="regGender">성별 *</label>
+                    <label for="regAffiliation">2. 클럽명 (소속)</label>
+                    <input type="text" id="regAffiliation" placeholder="예: 부천트라이 (없으면 '없음' 입력)">
+                    <div class="reg-note" style="margin: 4px 0 0;">※ 소속이 없으면 <strong>없음</strong>으로 입력해주세요.</div>
+                </div>
+                <div class="reg-field">
+                    <label for="regBirthDate">3. 생년월일 (YYMMDD) *</label>
+                    <input type="text" id="regBirthDate" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="예: 700601" required>
+                    <div class="reg-note" style="margin: 4px 0 0;">※ 대회 시상 구분 및 보험 접수용</div>
+                </div>
+                <div class="reg-field">
+                    <label for="regGender">4. 성별 *</label>
                     <select id="regGender" required>
                         <option value="">선택하세요</option>
                         <option value="남">남</option>
@@ -714,40 +724,48 @@
                     </select>
                 </div>
                 <div class="reg-field">
-                    <label for="regBirthYear">출생년도 (숫자 4자리) *</label>
-                    <input type="text" id="regBirthYear" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="예: 1982" required>
+                    <label for="regPhone">5. 핸드폰 번호 *</label>
+                    <input type="tel" id="regPhone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678" required>
                 </div>
                 <div class="reg-field">
-                    <label for="regAffiliation">소속</label>
-                    <input type="text" id="regAffiliation" placeholder="예: 부천철인클럽 (없으면 '없음' 입력)">
-                    <div class="reg-note" style="margin: 4px 0 0;">※ 소속이 없으면 <strong>없음</strong>으로 입력해주세요.</div>
-                </div>
-                <div class="reg-field">
-                    <label for="regPhone">연락처 *</label>
-                    <input type="tel" id="regPhone" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required>
+                    <label for="regEmergency">6. 비상시 연락처 (이름, 관계, 전화번호) *</label>
+                    <input type="text" id="regEmergency" placeholder="예: 홍길동, 소속클럽 관계자, 010-1234-5678" required>
                 </div>
 
                 <div class="reg-field" style="margin-top: 12px;">
-                    <div class="reg-pledge-box" role="region" aria-label="참가자 서약 및 안전책임 동의서">
-                        <strong>[참가자 서약 및 안전책임 동의서]</strong>
+                    <div class="reg-pledge-box" role="region" aria-label="개인정보 수집·이용 동의서">
+                        <strong>[7. 개인정보 수집·이용 및 초상권 동의]</strong>
                         <ol>
-                            <li><strong>건강 상태 및 안전 책임:</strong> 심혈관 질환 등 급·만성 질환이 없으며 산악코스(11km) 완주에 적합한 신체 상태임을 확인합니다. 본인의 부주의·건강 이상으로 인한 부상·사고에 대해 주최·주관(부천시 체육회, 부천트라이) 및 관계자에게 민·형사상 책임을 묻지 않습니다.</li>
-                            <li><strong>주최자배상책임공제 안내:</strong> 주최·주관 측은 스포츠안전재단 '주최자배상책임공제'에 가입하여 행사 운영 중 우연한 사고로 타인에게 끼친 주최자의 법률적 배상책임(특약 가입 시 한도 내 치료비 등)을 대비합니다. 단, 배상책임 중심 상품으로 별도 사망보상금이 없고 행사장 외·이동 중 사고, 주최·주관 임직원 제외 및 자기부담금(대인·대물·물적손해확장(II) 1사고당 10만 원 등)은 약관을 따르며, 개인 상해 보장은 본인 책임입니다.</li>
-                            <li><strong>트레일런 코스 특성 인지:</strong> 산악 지형(비포장, 경사, 돌, 나무뿌리, 기상 변화)의 낙상 위험을 인지하고 안전 요원 지시와 경기 규정을 준수합니다.</li>
-                            <li><strong>응급조치 동의:</strong> 사고 또는 건강 이상 시 응급조치 및 병원 후송에 동의하며, 치료비 등 제반 비용은 본인 부담으로 합니다.</li>
-                            <li><strong>개인정보 및 초상권 활용:</strong> 접수 확인, 배번 배정, 기록 측정, 비상 연락 및 대회 홍보·기록 게시 목적의 개인정보(성명, 성별, 출생년도, 소속, 연락처) 수집·이용 및 사진·영상 활용에 동의합니다.</li>
-                            <li><strong>실격 규정:</strong> 대리 참가, 배번 양도, 코스 이탈, 안전 요원 지시 불응 시 즉시 실격 처리에 이의를 제기하지 않습니다.</li>
+                            <li><strong>목적:</strong> 참가자 식별, 대회 운영, 안전사고 예방·대응, 보험 가입, 홍보 및 기록 보관</li>
+                            <li><strong>항목:</strong> 성명, 클럽명, 생년월일, 성별, 연락처, 비상연락처, 대회 사진·영상</li>
+                            <li><strong>보유기간:</strong> 대회 종료 후 1년 보관 후 파기 (홍보·기록 사진/영상 제외)</li>
+                            <li><strong>제3자 제공:</strong> 보험사, 의료기관 (사고 처리 및 긴급 의료 조치)</li>
                         </ol>
                     </div>
-                    <label class="reg-agree-label" for="regAgree">
-                        <input type="checkbox" id="regAgree" class="reg-agree-check" required>
-                        <span>[필수] 위 안전책임 서약(주최자배상책임공제 안내 포함) 및 개인정보·초상권 동의 내용에 동의합니다.</span>
+                    <label class="reg-agree-label" for="regPrivacyAgree">
+                        <input type="checkbox" id="regPrivacyAgree" class="reg-agree-check" required>
+                        <span>[필수] 개인정보 수집·이용 및 제3자 제공·초상권 활용에 동의합니다.</span>
+                    </label>
+                </div>
+
+                <div class="reg-field" style="margin-top: 10px;">
+                    <div class="reg-pledge-box" role="region" aria-label="대회 참가 서약서">
+                        <strong>[8. 대회 참가 서약서]</strong>
+                        <ol>
+                            <li>주최·주관 규정, 안전수칙 및 코스 이탈·대리 출전 금지 규정을 준수합니다.</li>
+                            <li>건강한 상태로 참가하며, 개인 과실·부주의로 인한 부상·사고·분실에 대해 민·형사상 책임을 묻지 않습니다.</li>
+                            <li>위험 구간에서 주최 측의 경기 중단 결정에 따릅니다.</li>
+                        </ol>
+                    </div>
+                    <label class="reg-agree-label" for="regPledgeAgree">
+                        <input type="checkbox" id="regPledgeAgree" class="reg-agree-check" required>
+                        <span>[필수] 대회 참가 서약서 내용에 동의합니다.</span>
                     </label>
                 </div>
 
                 <div class="reg-note">
                     ※ 배번은 접수마감후 일괄발표합니다.<br>
-                    ※ 연락처는 공개 명단에 표시되지 않습니다.
+                    ※ 연락처·비상연락처는 공개 명단에 표시되지 않습니다.
                 </div>
                 <div class="custom-modal-btns">
                     <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeRegisterModal()">취소</button>
@@ -1205,17 +1223,6 @@
             return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
         }
 
-        const regBirthYearInput = document.getElementById('regBirthYear');
-        if (regBirthYearInput) {
-            regBirthYearInput.addEventListener('input', (e) => {
-                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-            });
-            regBirthYearInput.addEventListener('paste', (e) => {
-                e.preventDefault();
-                const pasted = (e.clipboardData || window.clipboardData).getData('text');
-                regBirthYearInput.value = pasted.replace(/\D/g, '').slice(0, 4);
-            });
-        }
 
         const regPhoneInput = document.getElementById('regPhone');
         if (regPhoneInput) {
@@ -1230,35 +1237,55 @@
             });
         }
 
+        function parseBirthDateToYear(yymmdd) {
+            if (!/^\d{6}$/.test(yymmdd)) return null;
+            const yy = Number(yymmdd.slice(0, 2));
+            const mm = Number(yymmdd.slice(2, 4));
+            const dd = Number(yymmdd.slice(4, 6));
+            if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+
+            const currentYY = new Date().getFullYear() % 100;
+            const year = yy <= currentYY ? 2000 + yy : 1900 + yy;
+            const check = new Date(year, mm - 1, dd);
+            if (check.getFullYear() !== year || check.getMonth() !== mm - 1 || check.getDate() !== dd) {
+                return null;
+            }
+            return year;
+        }
+
+        const regBirthDateInput = document.getElementById('regBirthDate');
+        if (regBirthDateInput) {
+            regBirthDateInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+            });
+            regBirthDateInput.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                regBirthDateInput.value = pasted.replace(/\D/g, '').slice(0, 6);
+            });
+        }
+
         async function submitRegistration(e) {
             e.preventDefault();
 
             const name = document.getElementById('regName').value.trim();
-            const gender = document.getElementById('regGender').value.trim();
-            const birthYearStr = document.getElementById('regBirthYear').value.trim();
             const affiliationRaw = document.getElementById('regAffiliation').value.trim();
+            const birthDate = document.getElementById('regBirthDate').value.trim();
+            const gender = document.getElementById('regGender').value.trim();
             const phoneFormatted = formatPhoneNumber(document.getElementById('regPhone').value);
-            const agreed = document.getElementById('regAgree').checked;
+            const emergencyContact = document.getElementById('regEmergency').value.trim();
+            const privacyAgreed = document.getElementById('regPrivacyAgree').checked;
+            const pledgeAgreed = document.getElementById('regPledgeAgree').checked;
             document.getElementById('regPhone').value = phoneFormatted;
 
-            if (!name) { document.getElementById('regName').focus(); return showToast('이름을 입력해주세요.'); }
+            if (!name) { document.getElementById('regName').focus(); return showToast('신청자명을 입력해주세요.'); }
+            const birthYearNum = parseBirthDateToYear(birthDate);
+            if (!birthYearNum) { document.getElementById('regBirthDate').focus(); return showToast('생년월일을 YYMMDD 6자리로 입력해주세요. (예: 700601)'); }
             if (!gender) { document.getElementById('regGender').focus(); return showToast('성별을 선택해주세요.'); }
-            if (!/^\d{4}$/.test(birthYearStr)) { document.getElementById('regBirthYear').focus(); return showToast('출생년도는 숫자 4자리로 입력해주세요. (예: 1982)'); }
-
-            const maxBirthYear = new Date().getFullYear();
-            const birthYearNum = Number(birthYearStr);
-            if (birthYearNum < 1900 || birthYearNum > maxBirthYear) {
-                document.getElementById('regBirthYear').focus();
-                return showToast(`출생년도는 1900~${maxBirthYear} 사이로 입력해주세요.`);
-            }
-            if (!/^010-\d{4}-\d{4}$/.test(phoneFormatted)) {
-                document.getElementById('regPhone').focus();
-                return showToast('연락처를 010-0000-0000 형식으로 입력해주세요.');
-            }
-            if (!agreed) {
-                document.getElementById('regAgree').focus();
-                return showToast('안전책임 서약 및 개인정보·초상권 동의에 체크해주세요.');
-            }
+            if (!/^010-\d{4}-\d{4}$/.test(phoneFormatted)) { document.getElementById('regPhone').focus(); return showToast('연락처를 010-1234-5678 형식으로 입력해주세요.'); }
+            if (!emergencyContact) { document.getElementById('regEmergency').focus(); return showToast('비상시 연락처(이름, 관계, 전화번호)를 입력해주세요.'); }
+            if (!privacyAgreed) { document.getElementById('regPrivacyAgree').focus(); return showToast('개인정보 수집·이용 동의에 체크해주세요.'); }
+            if (!pledgeAgreed) { document.getElementById('regPledgeAgree').focus(); return showToast('대회 참가 서약서에 체크해주세요.'); }
 
             const submitBtn = document.getElementById('regSubmitBtn');
             submitBtn.disabled = true;
@@ -1266,10 +1293,13 @@
 
             const payload = {
                 name,
-                gender,
-                birthYear: birthYearNum,
                 affiliation: affiliationRaw || '없음',
+                birthDate,
+                birthYear: birthYearNum,
+                gender,
                 phone: phoneFormatted,
+                emergencyContact,
+                privacyAgreed: true,
                 pledgeAgreed: true
             };
 

@@ -149,11 +149,14 @@
                 <th onclick="sortTable(2)">이름 <span id="sort-icon-2">↕</span></th>
                 <th onclick="sortTable(3)" style="width: 50px;">성별 <span id="sort-icon-3">↕</span></th>
                 <th onclick="sortTable(4)" style="width: 80px;">년생 <span id="sort-icon-4">↕</span></th>
-                <th onclick="sortTable(5)">소속 <span id="sort-icon-5">↕</span></th>
-                <th onclick="sortTable(6)">연락 <span id="sort-icon-6">↕</span></th>
-                <th onclick="sortTable(7)">입금 <span id="sort-icon-7">↕</span></th>
-                <th onclick="sortTable(8)">기록 <span id="sort-icon-8">↕</span></th>
-                <th onclick="sortTable(9)">기록증 <span id="sort-icon-9">↕</span></th>
+                <th onclick="sortTable(5)" style="width: 90px;">생년월일 <span id="sort-icon-5">↕</span></th>
+                <th onclick="sortTable(6)">소속 <span id="sort-icon-6">↕</span></th>
+                <th onclick="sortTable(7)">연락 <span id="sort-icon-7">↕</span></th>
+                <th onclick="sortTable(8)">비상연락 <span id="sort-icon-8">↕</span></th>
+                <th onclick="sortTable(9)">입금 <span id="sort-icon-9">↕</span></th>
+                <th onclick="sortTable(10)">기록 <span id="sort-icon-10">↕</span></th>
+                <th onclick="sortTable(11)">기록증 <span id="sort-icon-11">↕</span></th>
+                <th style="width: 70px;">동의</th>
                 <th>관리</th>
             </tr>
         </thead>
@@ -485,9 +488,15 @@
             renderTable(runnersData);
         }
 
+        function formatConsentLabel(r) {
+            if (r.privacyAgreed && r.pledgeAgreed) return '✅ 완료';
+            if (r.privacyAgreed || r.pledgeAgreed) return '⚠️ 일부';
+            return '❌ 미동의';
+        }
+
         function renderTable(data) {
             const tbody = document.getElementById('runnerList');
-            
+
             const newRows = tbody.querySelectorAll('.new-runner-row');
             const fragment = document.createDocumentFragment();
             newRows.forEach(row => fragment.appendChild(row));
@@ -498,7 +507,8 @@
             data.forEach(r => {
                 const recordStr = formatTime(r.finishTime, r.startTime);
                 const divisionLabel = getDivision(r);
-                const bibDisplayValue = !isRegistrationClosed ? '[마감후배정]' : (r.bibNumber || '[마감후배정]');
+                const isPendingBib = !r.bibNumber || String(r.bibNumber).startsWith('PENDING_');
+                const bibDisplayValue = (!isRegistrationClosed || isPendingBib) ? '[마감후배정]' : r.bibNumber;
 
                 const row = `<tr id="row-${r.id}">
                     <td><input type="text" value="${bibDisplayValue}" onchange="updateField(${r.id}, 'bibNumber', this.value)"></td>
@@ -506,11 +516,12 @@
                     <td><input type="text" value="${r.name || ''}" onchange="updateField(${r.id}, 'name', this.value)"></td>
                     <td><input type="text" value="${r.gender || ''}" onchange="updateField(${r.id}, 'gender', this.value)"></td>
                     <td><input type="number" value="${r.birthYear || ''}" onchange="updateField(${r.id}, 'birthYear', this.value)"></td>
+                    <td><input type="text" maxlength="6" placeholder="YYMMDD" value="${r.birthDate || ''}" onchange="updateField(${r.id}, 'birthDate', this.value)"></td>
                     <td><input type="text" value="${r.affiliation || ''}" onchange="updateField(${r.id}, 'affiliation', this.value)"></td>
                     <td><input type="text" value="${r.phone || ''}" onchange="updateField(${r.id}, 'phone', this.value)"></td>
-
+                    <td><input type="text" placeholder="이름, 관계, 연락처" value="${r.emergencyContact || ''}" onchange="updateField(${r.id}, 'emergencyContact', this.value)"></td>
                     <td>
-                        <select onchange="updateField(${r.id}, 'paymentStatus', this.value)" 
+                        <select onchange="updateField(${r.id}, 'paymentStatus', this.value)"
                                 style="background: ${r.paymentStatus==='Y'?'#d4edda':r.paymentStatus==='F'?'#e2e3e5':'#f8d7da'}">
                             <option value="Y" ${r.paymentStatus==='Y'?'selected':''}>Y (확인)</option>
                             <option value="N" ${r.paymentStatus==='N'?'selected':''}>N (미입금)</option>
@@ -520,14 +531,15 @@
                     <td>
                         ${recordStr}
                         ${r.finishTime ? `<button onclick="cancelFinish('${r.bibNumber}')" style="margin-left:5px; color:red; border:none; background:none; cursor:pointer; font-weight:bold;" title="기록 취소">X</button>` : ''}
-                    </td> 
+                    </td>
                     <td>
                         <span id="print-count-${r.id}">${r.printCount}</span>회
-                        ${r.finishTime ? 
-                            `<button onclick="printCertificate(${r.id}, '${r.bibNumber}')">🖨️출력</button>` : 
+                        ${r.finishTime ?
+                            `<button onclick="printCertificate(${r.id}, '${r.bibNumber}')">🖨️출력</button>` :
                             `<span style="color:#ccc; font-size:0.8rem;">골인전</span>`
                         }
                     </td>
+                    <td title="개인정보:${r.privacyAgreed ? 'Y' : 'N'} / 서약:${r.pledgeAgreed ? 'Y' : 'N'}">${formatConsentLabel(r)}</td>
                     <td><button onclick="deleteRunner(${r.id})" style="color:red; border:none; background:none; cursor:pointer;">❌</button></td>
                 </tr>`;
                 tbody.insertAdjacentHTML('beforeend', row);
@@ -589,7 +601,19 @@
 
         function downloadTemplate() {
             const templateData = [
-                { bibNumber: "마감후배정", name: "홍길동", gender: "남", birthYear: 1980, affiliation: "부천트라이", phone: "010-1234-5678", paymentStatus: "N" }
+                {
+                    bibNumber: "마감후배정",
+                    name: "홍길동",
+                    gender: "남",
+                    birthYear: 1980,
+                    birthDate: "800101",
+                    affiliation: "부천트라이",
+                    phone: "010-1234-5678",
+                    emergencyContact: "홍길동, 소속클럽 관계자, 010-1234-5678",
+                    privacyAgreed: true,
+                    pledgeAgreed: true,
+                    paymentStatus: "N"
+                }
             ];
             const worksheet = XLSX.utils.json_to_sheet(templateData);
             const workbook = XLSX.utils.book_new();
@@ -630,17 +654,25 @@
         }
 
         function downloadExcel() {
-            const exportData = runnersData.map(r => ({
-                "배번": !isRegistrationClosed ? "[마감후배정]" : r.bibNumber,
-                "부문": getDivision(r),
-                "이름": r.name,
-                "성별": r.gender,
-                "출생년도": r.birthYear,
-                "기록": formatTime(r.finishTime, r.startTime) + " ",
-                "연락처": r.phone,
-                "소속": r.affiliation,
-                "입금": r.paymentStatus
-            }));
+            const exportData = runnersData.map(r => {
+                const isPendingBib = !r.bibNumber || String(r.bibNumber).startsWith('PENDING_');
+                return {
+                    "배번": (!isRegistrationClosed || isPendingBib) ? "[마감후배정]" : r.bibNumber,
+                    "부문": getDivision(r),
+                    "이름": r.name,
+                    "성별": r.gender,
+                    "출생년도": r.birthYear,
+                    "생년월일": r.birthDate || "",
+                    "기록": formatTime(r.finishTime, r.startTime) + " ",
+                    "연락처": r.phone,
+                    "비상연락처": r.emergencyContact || "",
+                    "소속": r.affiliation,
+                    "입금": r.paymentStatus,
+                    "개인정보동의": r.privacyAgreed ? "Y" : "N",
+                    "서약서동의": r.pledgeAgreed ? "Y" : "N",
+                    "동의일시": r.agreedAt || ""
+                };
+            });
             const worksheet = XLSX.utils.json_to_sheet(exportData);
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "선수명단");
@@ -659,7 +691,7 @@
                 currentSortAsc = true;
             }
 
-            for (let i = 0; i <= 9; i++) {
+            for (let i = 0; i <= 11; i++) {
                 const iconSpan = document.getElementById(`sort-icon-${i}`);
                 if (iconSpan) {
                     iconSpan.innerText = (i === n) ? (currentSortAsc ? '▲' : '▼') : '↕';
@@ -674,14 +706,18 @@
                     return currentSortAsc ? divA.localeCompare(divB, 'ko') : divB.localeCompare(divA, 'ko');
                 }
 
-                const fields = ['bibNumber', 'division', 'name', 'gender', 'birthYear', 'affiliation', 'phone', 'paymentStatus', 'finishTime', 'printCount'];
+                const fields = [
+                    'bibNumber', 'division', 'name', 'gender', 'birthYear',
+                    'birthDate', 'affiliation', 'phone', 'emergencyContact',
+                    'paymentStatus', 'finishTime', 'printCount'
+                ];               
                 let valA = a[fields[n]];
                 let valB = b[fields[n]];
                 
                 if (valA == null) valA = '';
                 if (valB == null) valB = '';
                 
-                if (n === 0 || n === 4 || n === 9) {
+                if (n === 0 || n === 4 || n === 11) {
                     valA = Number(valA);
                     valB = Number(valB);
                 }
@@ -704,8 +740,10 @@
                 <td><input type="text" placeholder="이름" class="new-name"></td>
                 <td><input type="text" placeholder="성별" class="new-gender"></td>
                 <td><input type="number" placeholder="년도" class="new-birth"></td>
+                <td><input type="text" maxlength="6" placeholder="YYMMDD" class="new-birthdate"></td>
                 <td><input type="text" placeholder="소속" class="new-affil"></td>
                 <td><input type="text" placeholder="연락처" class="new-phone"></td>
+                <td><input type="text" placeholder="이름, 관계, 연락처" class="new-emergency"></td>
                 <td>
                     <select class="new-payment">
                         <option value="N">N (미입금)</option>
@@ -715,6 +753,7 @@
                 </td>
                 <td>-</td>
                 <td>-</td>
+                <td><input type="checkbox" class="new-agree" checked title="동의여부"></td>
                 <td>
                     <button onclick="saveNewRunner(this)" class="btn" style="background:#2ecc71; padding:5px 10px; font-size:0.8rem;">💾 저장</button>
                     <button onclick="this.closest('tr').remove()" class="btn" style="background:#95a5a6; padding:5px 10px; font-size:0.8rem;">❌ 취소</button>
@@ -726,17 +765,22 @@
         async function saveNewRunner(btn) {
             const tr = btn.closest('tr');
             const bib = tr.querySelector('.new-bib').value || '마감후배정';
-            const name = tr.querySelector('.new-name').value;
+            const name = tr.querySelector('.new-name').value.trim();
 
             if(!name) return showToast("이름은 필수입니다.");
 
+            const agreed = tr.querySelector('.new-agree').checked;
             const newRunner = {
                 bibNumber: bib,
-                name: name,
-                gender: tr.querySelector('.new-gender').value,
+                name,
+                gender: tr.querySelector('.new-gender').value.trim(),
                 birthYear: tr.querySelector('.new-birth').value,
-                affiliation: tr.querySelector('.new-affil').value,
-                phone: tr.querySelector('.new-phone').value,
+                birthDate: tr.querySelector('.new-birthdate').value.trim(),
+                affiliation: tr.querySelector('.new-affil').value.trim(),
+                phone: tr.querySelector('.new-phone').value.trim(),
+                emergencyContact: tr.querySelector('.new-emergency').value.trim(),
+                privacyAgreed: agreed,
+                pledgeAgreed: agreed,
                 paymentStatus: tr.querySelector('.new-payment').value
             };
 
