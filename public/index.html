@@ -769,27 +769,27 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
-        const DRIVE_PHOTO_IDS = [
-            "1_-GUztOv3GHNUF5gAl_glcdEje6MxO1k",
-            "1VPp5mQCcMlLx2dqTKHMrjeNTs74ovU27",
-            "137cL95ru-lDEe_z4cwJYrd2O_sMcfYoC",
-            "11lC30D4OxAZjUI3sGhjIVDtLdK7fSPq8",
-            "1RbzEaRxRcHA4UOWfbDDwDnL1XoTes8Sg",
-            "1sKKOmkAftjoRaSqv1dofqlgoyyr-B3-u",
-            "1Td3qOFLIoMOsSZ6GSF22XeGqnA9H5sAi",
-            "15R5r81Eo5i6mayDxDzecGgVCO7HwIqP2",
-            "1vOstSsJzNjGkOcle2YZiR1EiKvC4h2WK",
-            "1GabDG5F7kJV1nBzktqhPkupZee_QSdHq",
-            "17eQwQKZuUouzNI-ZPAVnrjPiRmWeuGy_",
-            "1rWInfxj5ujdxBM49d0-2L31BtLsbt5cG",
-            "1xO4G5MWDbRSEPdgw02bnYHGy9mpYtFoq",
-            "1cGE7ETQlLEKIAgn1blu9huTYjMUwDKW0",
-            "155TEp0tdzZacYZsmA3PH1m-rme0ejcm8",
-            "1AsFlaDSN6Fu5tTFWeaUCo-aryfbn4uzj",
-            "1dfq5hbNmck2IDxbXLPUWbSb30J6Of3w_",
-            "1rsotQDNFKMP7dZj1DbaENJ1CPferXXOd",
-            "11T1UYu7i9_Op2F6J9-yVSfe_CgrO0zD1",
-            "16NTLP7PHY9GGZDRpDKpCn2L8xPIpkPGm"
+        const COLLAGE_IMAGES = [
+            "/images/collage/2025TrailRun-413.jpg",
+            "/images/collage/1280＿20260321＿083000.jpg",
+            "/images/collage/1280＿20260321＿083001.jpg",
+            "/images/collage/1280＿20260321＿082754.jpg",
+            "/images/collage/P20170409_104000060_200BD8A0-F0BC-45DE-82C2-10A852B11A00.jpg",
+            "/images/collage/1280＿20260321＿082721.jpg",
+            "/images/collage/1280＿20260321＿083004.jpg",
+            "/images/collage/IMG_3224.jpg",
+            "/images/collage/BSY_6566.JPG",
+            "/images/collage/1280＿20260321＿082834.jpg",
+            "/images/collage/P20170409_103606045_42444568-DC5A-4E46-9858-BEEE91743CEF.jpg",
+            "/images/collage/BSY_6579.JPG",
+            "/images/collage/P20170409_104144089_26881DD0-5CB3-4C60-AE53-F5EE93B6529B.jpg",
+            "/images/collage/2025TrailRun-855.jpg",
+            "/images/collage/1280＿20260321＿083006.jpg",
+            "/images/collage/1280＿20260321＿083003.jpg",
+            "/images/collage/IMG_3205.jpg",
+            "/images/collage/1280＿20260321＿082704.jpg",
+            "/images/collage/1280＿20260321＿082621.jpg",
+            "/images/collage/IMG_3236.jpg"
         ];
 
         const COLLAGE_LAYOUT = [
@@ -823,7 +823,7 @@
             if (!container) return;
 
             const isMobile = window.innerWidth <= 768;
-            DRIVE_PHOTO_IDS.forEach((id, idx) => {
+            COLLAGE_IMAGES.forEach((src, idx) => {
                 const pos = COLLAGE_LAYOUT[idx % COLLAGE_LAYOUT.length];
                 const card = document.createElement('div');
                 card.className = 'collage-photo';
@@ -843,9 +843,9 @@
                 card.style.setProperty('--delay', delay);
 
                 const img = document.createElement('img');
-                img.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
+                img.src = src;
                 img.alt = '부천트라이 산악마라톤대회 사진';
-                img.loading = 'lazy';
+                img.loading = idx < 6 ? 'eager' : 'lazy';
                 img.onerror = function() {
                     card.style.display = 'none';
                 };
