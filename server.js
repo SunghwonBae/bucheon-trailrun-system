@@ -406,25 +406,41 @@ app.post('/api/runners/assign-bibs', async (req, res) => {
             return Number(a.id) - Number(b.id);
         });
 
-        let currentBib = startBib;
-        await prisma.$transaction(
-            sorted.map((runner) => {
-                const assignedBib = String(currentBib++);
-                return prisma.trailRunner.update({
-                    where: { id: runner.id },
-                    data: { bibNumber: assignedBib }
+        const nonce = Date.now();
+        const assignments = sorted.map((runner, idx) => ({
+            id: runner.id,
+            tmpBib: `__TMP_${nonce}_${runner.id}`,
+            bibNumber: String(startBib + idx)
+        }));
+
+        await prisma.$transaction(async (tx) => {
+            // 1단계: 기존 배번(101, 102 등)과 충돌하지 않도록 전체를 임시 배번으로 변경
+            for (const item of assignments) {
+                await tx.trailRunner.update({
+                    where: { id: item.id },
+                    data: { bibNumber: item.tmpBib }
                 });
-            })
-        );
+            }
+            // 2단계: 부문 정렬 순서대로 새 배번 일괄 부여
+            for (const item of assignments) {
+                await tx.trailRunner.update({
+                    where: { id: item.id },
+                    data: { bibNumber: item.bibNumber }
+                });
+            }
+        });
 
         await broadcastPublicRunners();
         io.emit('runners_changed');
         res.json({
-            message: `총 ${sorted.length}명의 부문별 배번(${startBib}번부터)이 부여되었습니다.`,
-            assignedCount: sorted.length
+            message: `총 ${assignments.length}명의 부문별 배번(${startBib}번부터)이 새로 부여되었습니다.`,
+            assignedCount: assignments.length
         });
     } catch (err) {
         console.error('부문별 배번 부여 실패:', err);
+        if (err.code === 'P2002') {
+            return res.status(409).json({ error: '배번 중복 충돌이 발생했습니다.' });
+        }
         res.status(500).json({ error: '부문별 배번 부여 중 오류가 발생했습니다.' });
     }
 });
