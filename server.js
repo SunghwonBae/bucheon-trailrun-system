@@ -273,8 +273,15 @@ app.get('/api/runners/public', async (req, res) => {
 // [API] 선수 직접 등록 (배번은 마감 후 부문별 일괄 배정하므로 등록 시점에는 미부여)
 app.post('/api/runners/register', async (req, res) => {
     try {
-        const raceSetting = await prisma.raceSetting.findUnique({ where: { year: currentYear } });
-        if ((raceSetting && raceSetting.isRegistrationClosed) || isRegistrationClosed) {
+        const activeSetting = await prisma.raceSetting.findFirst({
+            where: { isActive: true },
+            orderBy: { year: 'desc' }
+        });
+        const targetYear = activeSetting ? activeSetting.year : currentYear;
+        const raceSetting = activeSetting || await prisma.raceSetting.findUnique({ where: { year: targetYear } });
+
+        const closed = Boolean((raceSetting && raceSetting.isRegistrationClosed) || isRegistrationClosed);
+        if (closed) {
             return res.status(403).json({ error: '선수 등록이 마감되었습니다. 관리자에게 문의해주세요.' });
         }
         if (raceSetting && raceSetting.startTime) {
@@ -286,24 +293,26 @@ app.post('/api/runners/register', async (req, res) => {
         const birthYear = Number(req.body.birthYear);
         const affiliation = String(req.body.affiliation || '').trim();
         const phone = String(req.body.phone || '').trim();
+        const activeSeniorYear = raceSetting ? raceSetting.seniorYear : seniorYear;
 
         if (!name) return res.status(400).json({ error: '이름을 입력해주세요.' });
         if (gender !== '남' && gender !== '여') return res.status(400).json({ error: '성별을 선택해주세요.' });
-        if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > currentYear) {
+        if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > targetYear) {
             return res.status(400).json({ error: '올바른 출생년도를 입력해주세요.' });
         }
         if (!phone) return res.status(400).json({ error: '연락처를 입력해주세요.' });
 
-        const division = getRunnerDivision(gender, birthYear, seniorYear);
+        const division = getRunnerDivision(gender, birthYear, activeSeniorYear);
+        const pendingBibNumber = `PENDING_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
         const createdRunner = await prisma.trailRunner.create({
             data: {
-                raceYear: currentYear,
-                bibNumber: '마감후배정',
+                raceYear: targetYear,
+                bibNumber: pendingBibNumber,
                 name,
                 gender,
                 birthYear,
-                affiliation,
+                affiliation: affiliation || '없음',
                 phone,
                 paymentStatus: 'N',
                 createdAt: getKstDate()
@@ -331,6 +340,9 @@ app.post('/api/runners/register', async (req, res) => {
         });
     } catch (err) {
         console.error('선수 등록 실패:', err);
+        if (err.code === 'P2002') {
+            return res.status(409).json({ error: '중복된 등록 정보가 있습니다. 잠시 후 다시 시도해주세요.' });
+        }
         res.status(500).json({ error: '선수 등록 중 오류가 발생했습니다.' });
     }
 });
