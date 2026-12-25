@@ -401,6 +401,104 @@
             gap: 5px;
         }
 
+        /* 대회요강 내 작은 기념품 미리보기 */
+        .gift-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .gift-thumb-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 4px 8px 4px 4px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .gift-thumb-btn:hover {
+            background: #f1f5f9;
+        }
+        .gift-thumb-btn img {
+            width: 100px;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        /* 기념품 상세 팝업 */
+        #giftModal.custom-modal-overlay {
+            z-index: 5600;
+        }
+        .gift-modal-box {
+            width: 460px;
+            max-width: 94vw;
+            max-height: 88vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .gift-card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .gift-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .gift-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: contain;
+            background: #ffffff;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .gift-card-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+        .gift-card-desc {
+            font-size: 0.78rem;
+            color: #475569;
+            line-height: 1.35;
+            margin-bottom: 8px;
+        }
+        .gift-store-link {
+            display: inline-block;
+            background: #03c75a;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+        .gift-store-link:hover {
+            filter: brightness(0.95);
+        }
+        @media (max-width: 480px) {
+            .gift-card-grid {
+                grid-template-columns: 1fr;
+            }
+            .gift-card img {
+                height: 170px;
+            }
+        }
+
         .mobile-br { display: none; }
 
         @media (max-width: 768px) {
@@ -769,6 +867,18 @@
                         </td>
                     </tr>
                     <tr>
+                        <th>기념품</th>
+                        <td>
+                            <div class="gift-preview-row">
+                                <button type="button" class="gift-thumb-btn" onclick="openGiftModal()">
+                                    <img src="/image/bridgebaby100.jpg" alt="브릿지히어로 미니">
+                                    <img src="/image/40833756_100.jpg" alt="넥워머">
+                                    <span>🎁 기념품 상세 보기</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
                         <th>문의</th>
                         <td>
                             <ul class="info-modal-list">
@@ -800,7 +910,7 @@
                 <iframe
                     id="courseYoutubeFrame"
                     src=""
-                    data-src="https://www.youtube.com/embed/VosDX_dMUCA?rel=0&playsinline=1"
+                    data-src="https://youtube.com/shorts/VosDX_dMUCA?feature=share"
                     title="부천트라이 2027 산악마라톤대회 코스 11km"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowfullscreen>
@@ -811,6 +921,37 @@
             </div>
             <div class="custom-modal-btns">
                 <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeCourseVideoModal()">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 참가자 기념품 모달 -->
+    <div id="giftModal" class="custom-modal-overlay" onclick="if(event.target===this)closeGiftModal()">
+        <div class="custom-modal-box gift-modal-box">
+            <div class="modal-header-row">
+                <h3 class="info-modal-title" style="padding-right: 0;">🎁 참가자 기념품 안내</h3>
+                <button type="button" class="modal-close-x" onclick="closeGiftModal()" aria-label="기념품 창 닫기">&times;</button>
+            </div>
+
+            <div class="gift-card-grid">
+                <div class="gift-card">
+                    <img src="/image/40833756.jpg" alt="브릿지히어로 미니">
+                    <div class="gift-card-title">브릿지히어로 미니</div>
+                    <div class="gift-card-desc">12,000원 상당</div>
+                    <a class="gift-store-link" href="https://smartstore.naver.com/bridge_hero/products/6273521244" target="_blank" rel="noopener noreferrer">상품 정보 보기</a>
+                </div>
+                <div class="gift-card">
+                    <img src="/image/bridgebaby.PNG" alt="넥워머">
+                    <div class="gift-card-title">방한 넥워머</div>
+                    <div class="gift-card-desc">겨울 트레일런 필수 보온템</div>
+                </div>
+            </div>
+
+            <div class="course-video-caption">
+                ※ 위 기념품과 함께 간단한 간식이 제공됩니다.
+            </div>
+            <div class="custom-modal-btns">
+                <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeGiftModal()">닫기</button>
             </div>
         </div>
     </div>
@@ -1318,6 +1459,14 @@
 
         function closeRaceInfoModal() {
             document.getElementById('raceInfoModal').style.display = 'none';
+        }
+
+        function openGiftModal() {
+            document.getElementById('giftModal').style.display = 'flex';
+        }
+
+        function closeGiftModal() {
+            document.getElementById('giftModal').style.display = 'none';
         }
 
         function openCourseVideoModal() {
