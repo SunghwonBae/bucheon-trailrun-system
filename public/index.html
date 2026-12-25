@@ -356,6 +356,51 @@
             margin-bottom: 3px;
         }
 
+        #courseVideoModal.custom-modal-overlay {
+            z-index: 5600;
+        }
+        .course-video-modal-box {
+            width: 400px;
+            max-width: 94vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .course-video-frame-wrap {
+            width: 100%;
+            max-width: 340px;
+            margin: 0 auto;
+            aspect-ratio: 9 / 16;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0f172a;
+        }
+        .course-video-frame-wrap iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+        .course-video-caption {
+            margin: 10px 0 14px;
+            font-size: 0.85rem;
+            color: #475569;
+            line-height: 1.4;
+        }
+        .btn-course-video {
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
         .mobile-br { display: none; }
 
         @media (max-width: 768px) {
@@ -701,6 +746,14 @@
                     <tr><th>주최/주관</th><td>주최: 부천시 체육회 / 주관: 부천시 철인3종협회</td></tr>
                     <tr><th>접수기간</th><td>2027년 1월 4일부터 ~ 2월 15일 참가비 입금자 선착순 300명</td></tr>
                     <tr><th>참가부문</th><td>산악코스 런 11km</td></tr>
+                    <tr>
+                        <th>코스 영상</th>
+                        <td>
+                            <button type="button" class="btn-course-video" onclick="openCourseVideoModal()">
+                                🎬 11km 코스 안내 영상 보기
+                            </button>
+                        </td>
+                    </tr>
                     <tr><th>참가자격</th><td>만 18세 이상의 신체 건강한 남,녀 (선착순 300명)</td></tr>
                     <tr><th>참가비</th><td>3만원</td></tr>
                     <tr><th>입금계좌</th><td>토스뱅크 1002-8523-4937 배성훤</td></tr>
@@ -732,6 +785,32 @@
             <div class="custom-modal-btns" style="margin-top: 16px;">
                 <button type="button" id="infoModalRegisterBtn" class="custom-modal-btn" style="background: #22c55e; color: white;" onclick="openRegisterFromInfo()">📝 선수등록</button>
                 <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeRaceInfoModal()">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 코스 안내 영상 모달 -->
+    <div id="courseVideoModal" class="custom-modal-overlay" onclick="if(event.target===this)closeCourseVideoModal()">
+        <div class="custom-modal-box course-video-modal-box">
+            <div class="modal-header-row">
+                <h3 class="info-modal-title" style="padding-right: 0;">🎬 산악코스 11km 안내 영상</h3>
+                <button type="button" class="modal-close-x" onclick="closeCourseVideoModal()" aria-label="코스 영상 닫기">&times;</button>
+            </div>
+            <div class="course-video-frame-wrap">
+                <iframe
+                    id="courseYoutubeFrame"
+                    src=""
+                    data-src="https://www.youtube.com/embed/VosDX_dMUCA?rel=0&playsinline=1"
+                    title="부천트라이 2027 산악마라톤대회 코스 11km"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>
+            </div>
+            <div class="course-video-caption">
+                총 약 11km · 2랩 코스 미리보기 (모달을 닫으면 재생이 중지됩니다)
+            </div>
+            <div class="custom-modal-btns">
+                <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeCourseVideoModal()">닫기</button>
             </div>
         </div>
     </div>
@@ -1239,6 +1318,23 @@
 
         function closeRaceInfoModal() {
             document.getElementById('raceInfoModal').style.display = 'none';
+        }
+
+        function openCourseVideoModal() {
+            const modal = document.getElementById('courseVideoModal');
+            const frame = document.getElementById('courseYoutubeFrame');
+            modal.style.display = 'flex';
+            if (frame && !frame.src) {
+                frame.src = frame.dataset.src;
+            }
+        }
+
+        function closeCourseVideoModal() {
+            const frame = document.getElementById('courseYoutubeFrame');
+            if (frame) {
+                frame.src = '';
+            }
+            document.getElementById('courseVideoModal').style.display = 'none';
         }
 
         function openRegisterFromInfo() {
