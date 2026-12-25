@@ -909,10 +909,10 @@
             <div class="course-video-frame-wrap">
                 <iframe
                     id="courseYoutubeFrame"
-                    src=""
-                    data-src="https://youtube.com/shorts/VosDX_dMUCA?feature=share"
+                    src="about:blank"
                     title="부천트라이 2027 산악마라톤대회 코스 11km"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowfullscreen>
                 </iframe>
             </div>
@@ -1469,19 +1469,22 @@
             document.getElementById('giftModal').style.display = 'none';
         }
 
+        const COURSE_VIDEO_EMBED_URL =
+            'https://www.youtube.com/embed/VosDX_dMUCA?rel=0&playsinline=1&autoplay=1';
+
         function openCourseVideoModal() {
             const modal = document.getElementById('courseVideoModal');
             const frame = document.getElementById('courseYoutubeFrame');
             modal.style.display = 'flex';
-            if (frame && !frame.src) {
-                frame.src = frame.dataset.src;
+            if (frame) {
+                frame.src = COURSE_VIDEO_EMBED_URL;
             }
         }
 
         function closeCourseVideoModal() {
             const frame = document.getElementById('courseYoutubeFrame');
             if (frame) {
-                frame.src = '';
+                frame.src = 'about:blank';
             }
             document.getElementById('courseVideoModal').style.display = 'none';
         }
