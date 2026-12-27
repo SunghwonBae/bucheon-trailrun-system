@@ -472,6 +472,28 @@
             display: block;
         }
 
+        .course-btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn-course-detail-link {
+            background: #03c75a; /* 네이버 느낌 */
+            color: #fff;
+            text-decoration: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-course-detail-link:hover {
+            filter: brightness(0.95);
+        }
+
         /* 기념품 상세 팝업 */
         #giftModal.custom-modal-overlay {
             z-index: 5600;
@@ -918,9 +940,14 @@
                     <tr>
                         <th>코스 영상</th>
                         <td>
-                            <button type="button" class="btn-course-video" onclick="openCourseVideoModal()">
-                                🎬 11km 코스 안내 영상 보기
-                            </button>
+                            <div class="course-btn-group">
+                                <button type="button" class="btn-course-video" onclick="openCourseVideoModal()">
+                                    🎬 11km 코스 영상 보기
+                                </button>
+                                <a class="btn-course-detail-link" href="https://cafe.naver.com/swimbikerun/4336" target="_blank" rel="noopener noreferrer">
+                                    📝 코스상세설명 영상보기
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     <tr><th>참가자격</th><td>만 18세 이상의 신체 건강한 남,녀 (선착순 300명)</td></tr>
