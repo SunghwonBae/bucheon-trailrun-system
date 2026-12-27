@@ -62,6 +62,11 @@ function resolveAdminPw(rawPw) {
     return trimmed || DEFAULT_ADMIN_PW;
 }
 
+// [추가] 전화번호 숫자 정규화 헬퍼
+function normalizePhoneDigits(rawPhone) {
+    return String(rawPhone || '').replace(/\D/g, '');
+}
+
 // [추가] 선수 부문 판별 함수 (청년부 / 장년부 / 여성부)
 function getRunnerDivision(gender, birthYear, targetSeniorYear = seniorYear) {
     if (gender === '여') return '여성부';
@@ -214,41 +219,9 @@ async function getRaceData() {
     return { maleSenior, maleJunior, female, notFinished, allFinished };
 }
 
-// [함수] 공개용 등록 선수 목록 조회 (전화번호 제외, 마감 전 배번 [마감후배정] 표시 및 부문 포함)
-async function getPublicRegisteredRunners() {
-    const runners = await prisma.trailRunner.findMany({
-        where: { raceYear: currentYear },
-        select: {
-            id: true,
-            bibNumber: true,
-            name: true,
-            gender: true,
-            birthYear: true,
-            affiliation: true,
-            paymentStatus: true
-        }
-    });
-
-    const formatted = runners.map((r) => ({
-        ...r,
-        division: getRunnerDivision(r.gender, r.birthYear, seniorYear),
-        displayBibNumber: !isRegistrationClosed ? '[마감후배정]' : (r.bibNumber || '[마감후배정]')
-    }));
-
-    return formatted.sort((a, b) => {
-        if (!isRegistrationClosed) {
-            return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
-        }
-        const numA = Number(a.bibNumber);
-        const numB = Number(b.bibNumber);
-        if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
-        return String(a.bibNumber).localeCompare(String(b.bibNumber));
-    });
-}
-
+// [변경] 전체 명단 공개 브로드캐스트 중단 -> 관리자 화면 갱신 신호만 전송
 async function broadcastPublicRunners() {
-    const registeredRunners = await getPublicRegisteredRunners();
-    io.emit('registered_runners_updated', registeredRunners);
+    io.emit('runners_changed');
 }
 
 // [API] 현재 대회 설정 조회
@@ -264,10 +237,80 @@ app.get('/api/race-settings', (req, res) => {
     });
 });
 
-// [API] 공개용 등록 선수 목록 조회 (전화번호 제외)
+// [변경] 공개용 등록 선수 전체 목록 조회 차단 (선수조회 API로 대체)
 app.get('/api/runners/public', async (req, res) => {
-    const runners = await getPublicRegisteredRunners();
-    res.json(runners);
+    return res.status(403).json({
+        error: '개인정보 보호를 위해 전체 등록 명단은 관리자만 조회할 수 있습니다. [선수조회] 기능을 이용해주세요.'
+    });
+});
+
+// [추가] 일반 선수 본인 등록 정보 조회 (이름 + 전화번호 일치 시 반환)
+app.post('/api/runners/lookup', async (req, res) => {
+    try {
+        const name = String(req.body?.name || '').trim();
+        const phoneDigits = normalizePhoneDigits(req.body?.phone);
+
+        if (!name) {
+            return res.status(400).json({ error: '선수 이름을 입력해주세요.' });
+        }
+        if (phoneDigits.length < 10) {
+            return res.status(400).json({ error: '올바른 핸드폰 번호를 입력해주세요.' });
+        }
+
+        const candidates = await prisma.trailRunner.findMany({
+            where: {
+                raceYear: currentYear,
+                name
+            },
+            select: {
+                id: true,
+                bibNumber: true,
+                name: true,
+                gender: true,
+                birthYear: true,
+                affiliation: true,
+                phone: true,
+                paymentStatus: true
+            }
+        });
+
+        const matched = candidates.filter(
+            (r) => normalizePhoneDigits(r.phone) === phoneDigits
+        );
+
+        if (matched.length === 0) {
+            return res.status(404).json({ error: '일치하는 등록 정보를 찾을 수 없습니다.' });
+        }
+
+        if (matched.length > 1) {
+            return res.status(409).json({
+                error: '동일한 이름과 전화번호로 등록된 건이 여러 건 있습니다. 관리자에게 문의해주세요.'
+            });
+        }
+
+        const target = matched[0];
+        const division = getRunnerDivision(target.gender, target.birthYear, seniorYear);
+        const displayBibNumber = !isRegistrationClosed
+            ? '[마감후배정]'
+            : (target.bibNumber || '[마감후배정]');
+
+        return res.json({
+            runner: {
+                id: target.id,
+                name: target.name,
+                gender: target.gender,
+                birthYear: target.birthYear,
+                division,
+                affiliation: target.affiliation || '없음',
+                paymentStatus: target.paymentStatus,
+                bibNumber: displayBibNumber,
+                displayBibNumber
+            }
+        });
+    } catch (err) {
+        console.error('선수 조회 실패:', err);
+        return res.status(500).json({ error: '선수 조회 중 오류가 발생했습니다.' });
+    }
 });
 
 function normalizeConsentFields(body = {}) {
@@ -361,7 +404,6 @@ app.post('/api/runners/register', async (req, res) => {
         });
 
         await broadcastPublicRunners();
-        io.emit('runners_changed');
         res.status(201).json({
             message: `${createdRunner.name}님(${division}) 등록이 완료되었습니다. 배번은 접수마감후 일괄발표합니다.`,
             runner: {
@@ -431,7 +473,6 @@ app.post('/api/runners/assign-bibs', async (req, res) => {
         });
 
         await broadcastPublicRunners();
-        io.emit('runners_changed');
         res.json({
             message: `총 ${assignments.length}명의 부문별 배번(${startBib}번부터)이 새로 부여되었습니다.`,
             assignedCount: assignments.length
@@ -611,27 +652,20 @@ app.post('/api/runners/bulk', async (req, res) => {
 });
 
 // [추가] 토스뱅크 모임통장 입금 알림 파싱 함수
-// 예: "150,000원 입금 이종국(유성희) → 내 부천트라이 모임통장" -> amount: 150000, senderName: "이종국"
 function parseTossDepositAlert(rawText) {
     const text = String(rawText || '').replace(/\s+/g, ' ').trim();
     if (!text.includes('입금')) return null;
 
-    // 1. 금액 추출: "30,000원 입금" -> 30000
     const amountMatch = text.match(/([\d,]+)\s*원\s*입금/);
     if (!amountMatch) return null;
     const amount = Number(amountMatch[1].replace(/,/g, ''));
 
-    // 2. 입금자명 추출: "입금" 뒤부터 "→" 앞까지
     const senderBlockMatch = text.match(/입금\s+(.+?)\s*(?:→|->)/);
     if (!senderBlockMatch) return null;
 
-    const rawSender = senderBlockMatch[1].trim(); // 예: "이종국(유성희)" 또는 "유성희"
-
-    // 괄호 밖의 이름만 사용 (예: "이종국(유성희)" -> "이종국")
+    const rawSender = senderBlockMatch[1].trim();
     const outerName = rawSender.replace(/\s*\(.+?\)\s*$/, '').trim();
     const senderName = outerName || rawSender;
-
-    // 대상 통장 필터링
     const isTargetAccount = text.includes('내 부천트라이 모임통장');
 
     return {
@@ -677,7 +711,6 @@ app.post('/api/webhooks/toss-deposit', async (req, res) => {
             return res.status(200).json({ updated: false, reason: '일치하는 선수 없음', name: parsed.senderName });
         }
 
-        // 동명이인 오업데이트 방지
         if (matchedRunners.length > 1) {
             console.warn(`[입금 웹훅 보류] ${currentYear}년 동명이인(${parsed.senderName}) ${matchedRunners.length}명 발견`);
             return res.status(200).json({
@@ -704,7 +737,6 @@ app.post('/api/webhooks/toss-deposit', async (req, res) => {
         });
 
         await broadcastPublicRunners();
-        io.emit('runners_changed');
 
         return res.status(200).json({
             updated: true,
@@ -770,7 +802,6 @@ io.on('connection', async (socket) => {
 
     const initialData = await getRaceData();
     socket.emit('update_ui', initialData);
-    socket.emit('registered_runners_updated', await getPublicRegisteredRunners());
 
     socket.on('start_race', async () => {
         if (isCountingDown) return;
@@ -856,7 +887,6 @@ io.on('connection', async (socket) => {
             console.error("대회 종료 처리 실패:", err);
         }
     });
-
 
     socket.on('player_location', async (data) => {
         const { bibNumber, lat, lng } = data;

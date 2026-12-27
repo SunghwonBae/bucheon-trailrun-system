@@ -137,7 +137,7 @@
             opacity: 0.95;
         }
 
-        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
+        #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #lookupBtn, #infoBtn {
             color: white;
             border: none;
             padding: 11px 22px;
@@ -149,13 +149,14 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
             transition: transform 0.15s ease, filter 0.15s ease;
         }
-        #startBtn:hover, #resetBtn:hover, #goAdminBtn:hover, #finishBtn:hover, #registerBtn:hover, #infoBtn:hover, #logoutBtn:hover {
+        #startBtn:hover, #resetBtn:hover, #goAdminBtn:hover, #finishBtn:hover, #registerBtn:hover, #lookupBtn:hover, #infoBtn:hover, #logoutBtn:hover {
             transform: translateY(-1px);
             filter: brightness(1.06);
         }
         #startBtn { background: #e74c3c; }
         #playerBtn { background: #27ae60; }
         #registerBtn { background: #22c55e; }
+        #lookupBtn { background: #2563eb; }
         #infoBtn { background: #14b8a6; }
         #resetBtn { background: #95a5a6; }
         #goAdminBtn { background: #334155; }
@@ -244,7 +245,7 @@
             color: #0f172a;
         }
 
-        /* 선수 등록 모달 폼 */
+        /* 선수 등록 / 조회 모달 폼 */
         .reg-modal-box {
             width: 420px;
             max-width: 94vw;
@@ -315,6 +316,39 @@
             margin: 1px 0 0;
             accent-color: #27ae60;
             cursor: pointer;
+        }
+
+        .lookup-result-box {
+            margin-top: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 12px;
+            font-size: 0.88rem;
+            color: #0f172a;
+        }
+        .lookup-result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+        .lookup-result-table th {
+            width: 86px;
+            text-align: left;
+            background: transparent;
+            color: #475569;
+            padding: 6px 4px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .lookup-result-table td {
+            text-align: left;
+            padding: 6px 4px;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+        }
+        .lookup-result-table tr:last-child th,
+        .lookup-result-table tr:last-child td {
+            border-bottom: none;
         }
 
         /* 대회요강 모달 */
@@ -545,7 +579,7 @@
                 grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 6px;
             }
-            #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #infoBtn {
+            #startBtn, #resetBtn, #goAdminBtn, #finishBtn, #playerBtn, #logoutBtn, #registerBtn, #lookupBtn, #infoBtn {
                 margin: 0;
                 width: 100%;
                 font-size: 0.78rem;
@@ -647,7 +681,8 @@
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 5000;
         }
-        #registerModal.custom-modal-overlay {
+        #registerModal.custom-modal-overlay,
+        #lookupModal.custom-modal-overlay {
             z-index: 5400;
         }
         .custom-modal-box {
@@ -719,6 +754,7 @@
 
             <div style="margin-top: 18px;">
                 <button id="registerBtn" onclick="openRegisterModal()">📝 선수등록</button>
+                <button id="lookupBtn" onclick="openLookupModal()">🔍 선수조회</button>
                 <button id="infoBtn" onclick="openRaceInfo()">📋 대회요강</button>
                 <button id="startBtn" onclick="startRace()" style="display: none;">🔫 대회 출발</button>
                 <button id="goAdminBtn" onclick="goToAdmin()">⚙️ 관리자 설정</button>
@@ -735,9 +771,9 @@
         </div>
 
         <div class="container">
-            <div id="registrationSection" class="rank-card" style="width: 100%; margin-bottom: 20px;">
+            <div id="registrationSection" class="rank-card" style="display: none; width: 100%; margin-bottom: 20px;">
                 <div class="rank-header" style="background: rgba(30, 41, 59, 0.94); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <span>📝 참가 등록 선수 명단 (총 <span id="registeredCount">0</span>명)</span>
+                    <span>🔒 [관리자 전용] 참가 등록 선수 명단 (총 <span id="registeredCount">0</span>명)</span>
                     <span id="registrationStatusBadge" style="font-size: 0.85rem; background: #22c55e; padding: 4px 12px; border-radius: 999px;">등록 접수 중</span>
                 </div>
                 <div style="max-height: 540px; overflow-y: auto;">
@@ -831,6 +867,34 @@
                 <button class="custom-modal-btn btn-confirm-no" onclick="closePrompt(null)">취소</button>
                 <button class="custom-modal-btn btn-alert-ok" onclick="closePrompt(document.getElementById('promptInput').value)">확인</button>
             </div>
+        </div>
+    </div>
+
+    <!-- 선수조회 모달 -->
+    <div id="lookupModal" class="custom-modal-overlay" onclick="if(event.target===this)closeLookupModal()">
+        <div class="custom-modal-box reg-modal-box">
+            <div class="modal-header-row">
+                <h3 class="reg-modal-title">🔍 내 참가 등록 조회</h3>
+                <button type="button" class="modal-close-x" onclick="closeLookupModal()" aria-label="선수조회 닫기">&times;</button>
+            </div>
+            <form id="lookupForm" onsubmit="submitLookup(event)">
+                <div class="reg-field">
+                    <label for="lookupName">선수 이름 *</label>
+                    <input type="text" id="lookupName" placeholder="홍길동" required>
+                </div>
+                <div class="reg-field">
+                    <label for="lookupPhone">핸드폰 번호 *</label>
+                    <input type="tel" id="lookupPhone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678" required>
+                </div>
+                <div class="reg-note">
+                    ※ 개인정보 보호를 위해 등록 시 입력한 이름과 전화번호가 모두 일치해야 조회됩니다.
+                </div>
+                <div class="custom-modal-btns">
+                    <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeLookupModal()">닫기</button>
+                    <button type="submit" id="lookupSubmitBtn" class="custom-modal-btn btn-alert-ok" style="background: #2563eb;">조회</button>
+                </div>
+            </form>
+            <div id="lookupResult" class="lookup-result-box" style="display: none;"></div>
         </div>
     </div>
 
@@ -1005,7 +1069,6 @@
                 <div class="reg-field" style="margin-top: 12px;">
                     <label>7. 개인정보 수집·이용 및 초상권 동의 *</label>
                     <div class="reg-pledge-box" role="region" aria-label="개인정보 수집·이용 동의서">
-                        
                         <ol>
                             <li><strong>목적:</strong> 참가자 식별, 대회 운영, 안전사고 예방·대응, 보험 가입, 홍보 및 기록 보관</li>
                             <li><strong>항목:</strong> 성명, 클럽명, 생년월일, 성별, 연락처, 비상연락처, 대회 사진·영상</li>
@@ -1059,26 +1122,26 @@
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const COLLAGE_IMAGES = [
-            "/image/collage-webp/collage-11.webp", // 2025TrailRun-413.jpg
-            "/image/collage-webp/collage-06.webp", // 1280＿20260321＿083000.jpg
-            "/image/collage-webp/collage-07.webp", // 1280＿20260321＿083001.jpg
-            "/image/collage-webp/collage-04.webp", // 1280＿20260321＿082754.jpg
-            "/image/collage-webp/collage-19.webp", // P20170409_104000060_...
-            "/image/collage-webp/collage-03.webp", // 1280＿20260321＿082721.jpg
-            "/image/collage-webp/collage-09.webp", // 1280＿20260321＿083004.jpg
-            "/image/collage-webp/collage-16.webp", // IMG_3224.jpg
-            "/image/collage-webp/collage-13.webp", // BSY_6566.JPG
-            "/image/collage-webp/collage-05.webp", // 1280＿20260321＿082834.jpg
-            "/image/collage-webp/collage-18.webp", // P20170409_103606045_...
-            "/image/collage-webp/collage-14.webp", // BSY_6579.JPG
-            "/image/collage-webp/collage-20.webp", // P20170409_104144089_...
-            "/image/collage-webp/collage-12.webp", // 2025TrailRun-855.jpg
-            "/image/collage-webp/collage-10.webp", // 1280＿20260321＿083006.jpg
-            "/image/collage-webp/collage-08.webp", // 1280＿20260321＿083003.jpg
-            "/image/collage-webp/collage-15.webp", // IMG_3205.jpg
-            "/image/collage-webp/collage-02.webp", // 1280＿20260321＿082704.jpg
-            "/image/collage-webp/collage-01.webp", // 1280＿20260321＿082621.jpg
-            "/image/collage-webp/collage-17.webp"  // IMG_3236.jpg
+            "/image/collage-webp/collage-11.webp",
+            "/image/collage-webp/collage-06.webp",
+            "/image/collage-webp/collage-07.webp",
+            "/image/collage-webp/collage-04.webp",
+            "/image/collage-webp/collage-19.webp",
+            "/image/collage-webp/collage-03.webp",
+            "/image/collage-webp/collage-09.webp",
+            "/image/collage-webp/collage-16.webp",
+            "/image/collage-webp/collage-13.webp",
+            "/image/collage-webp/collage-05.webp",
+            "/image/collage-webp/collage-18.webp",
+            "/image/collage-webp/collage-14.webp",
+            "/image/collage-webp/collage-20.webp",
+            "/image/collage-webp/collage-12.webp",
+            "/image/collage-webp/collage-10.webp",
+            "/image/collage-webp/collage-08.webp",
+            "/image/collage-webp/collage-15.webp",
+            "/image/collage-webp/collage-02.webp",
+            "/image/collage-webp/collage-01.webp",
+            "/image/collage-webp/collage-17.webp"
         ];
 
         const COLLAGE_LAYOUT = [
@@ -1282,12 +1345,31 @@
                     document.getElementById('finishBtn').style.display = 'inline-block';
                 }
             }
+            loadAdminRegisteredList();
         } else {
             document.getElementById('finishBibInput').style.display = 'none';
             document.getElementById('startBtn').style.display = 'none';
             document.getElementById('logoutBtn').style.display = 'none';
             document.getElementById('finishBtn').style.display = 'none';
         }
+
+        async function loadAdminRegisteredList() {
+            if (localStorage.getItem('admin_access') !== 'granted') return;
+            try {
+                const res = await fetch('/api/runners');
+                if (!res.ok) return;
+                const runners = await res.json();
+                renderRegisteredTable(runners);
+            } catch (err) {
+                console.error('관리자 등록 명단 로드 실패:', err);
+            }
+        }
+
+        socket.on('runners_changed', () => {
+            if (localStorage.getItem('admin_access') === 'granted') {
+                loadAdminRegisteredList();
+            }
+        });
 
         function showToast(msg) {
             const container = document.getElementById('toastContainer');
@@ -1438,6 +1520,7 @@
             const regSection = document.getElementById('registrationSection');
             const resultsSection = document.getElementById('raceResultsSection');
             const statusBadge = document.getElementById('registrationStatusBadge');
+            const adminGranted = localStorage.getItem('admin_access') === 'granted';
 
             if (isRaceStarted) {
                 regSection.style.display = 'none';
@@ -1445,7 +1528,7 @@
                 regBtn.style.display = 'none';
                 if (infoRegBtn) infoRegBtn.style.display = 'none';
             } else {
-                regSection.style.display = 'block';
+                regSection.style.display = adminGranted ? 'block' : 'none';
                 resultsSection.style.display = 'none';
                 const canRegister = !isRegistrationClosed;
                 regBtn.style.display = canRegister ? 'inline-block' : 'none';
@@ -1514,6 +1597,15 @@
             document.getElementById('registerModal').style.display = 'none';
         }
 
+        function openLookupModal() {
+            document.getElementById('lookupModal').style.display = 'flex';
+            document.getElementById('lookupName').focus();
+        }
+
+        function closeLookupModal() {
+            document.getElementById('lookupModal').style.display = 'none';
+        }
+
         function formatPhoneNumber(rawValue) {
             const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 11);
             if (digits.length <= 3) return digits;
@@ -1521,7 +1613,6 @@
             if (digits.length <= 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
             return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
         }
-
 
         const regPhoneInput = document.getElementById('regPhone');
         if (regPhoneInput) {
@@ -1534,6 +1625,86 @@
                 const pasted = (e.clipboardData || window.clipboardData).getData('text');
                 regPhoneInput.value = formatPhoneNumber(pasted);
             });
+        }
+
+        const lookupPhoneInput = document.getElementById('lookupPhone');
+        if (lookupPhoneInput) {
+            lookupPhoneInput.addEventListener('input', (e) => {
+                const formatted = formatPhoneNumber(e.target.value);
+                if (e.target.value !== formatted) e.target.value = formatted;
+            });
+            lookupPhoneInput.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                lookupPhoneInput.value = formatPhoneNumber(pasted);
+            });
+        }
+
+        function renderLookupResult(runner) {
+            const box = document.getElementById('lookupResult');
+            const bibText = !isRegistrationClosed
+                ? '[마감후배정]'
+                : (runner.displayBibNumber || runner.bibNumber || '[마감후배정]');
+            const divisionText = runner.division || inferDivision(runner);
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <table class="lookup-result-table">
+                    <tbody>
+                        <tr><th>이름</th><td>${escapeHtml(runner.name || '-')}</td></tr>
+                        <tr><th>부문</th><td>${escapeHtml(divisionText)}</td></tr>
+                        <tr><th>성별</th><td>${escapeHtml(runner.gender || '-')}</td></tr>
+                        <tr><th>소속</th><td>${escapeHtml(runner.affiliation || '없음')}</td></tr>
+                        <tr><th>배번</th><td>${escapeHtml(bibText)}</td></tr>
+                        <tr><th>입금여부</th><td>${formatPaymentBadge(runner.paymentStatus)}</td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function submitLookup(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('lookupName').value.trim();
+            const phoneFormatted = formatPhoneNumber(document.getElementById('lookupPhone').value);
+            document.getElementById('lookupPhone').value = phoneFormatted;
+
+            const resultBox = document.getElementById('lookupResult');
+            if (!name) {
+                document.getElementById('lookupName').focus();
+                return showToast('선수 이름을 입력해주세요.');
+            }
+            if (!/^010-\d{4}-\d{4}$/.test(phoneFormatted)) {
+                document.getElementById('lookupPhone').focus();
+                return showToast('연락처를 010-1234-5678 형식으로 입력해주세요.');
+            }
+
+            const btn = document.getElementById('lookupSubmitBtn');
+            btn.disabled = true;
+            btn.innerText = '조회 중...';
+
+            try {
+                const res = await fetch('/api/runners/lookup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone: phoneFormatted })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    resultBox.style.display = 'block';
+                    resultBox.innerHTML = `<div style="color:#991b1b; font-weight:700;">${escapeHtml(data.error || '일치하는 등록 정보를 찾을 수 없습니다.')}</div>`;
+                    return;
+                }
+
+                renderLookupResult(data.runner);
+            } catch (err) {
+                console.error(err);
+                showToast('조회 중 오류가 발생했습니다.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '조회';
+            }
         }
 
         function parseBirthDateToYear(yymmdd) {
@@ -1647,10 +1818,6 @@
             isRegistrationClosed = Boolean(data.isRegistrationClosed);
             if (isRegistrationClosed) closeRegisterModal();
             updateBoardModeUI();
-        });
-
-        socket.on('registered_runners_updated', (runners) => {
-            renderRegisteredTable(runners);
         });
 
         function updateYearDisplay(year) {
@@ -1841,6 +2008,7 @@
         }
 
         function renderRegisteredTable(runners) {
+            if (localStorage.getItem('admin_access') !== 'granted') return;
             const list = Array.isArray(runners) ? runners : [];
             document.getElementById('registeredCount').innerText = list.length;
             const tbody = document.getElementById('registeredList');
