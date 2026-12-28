@@ -220,7 +220,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
         .modal-close-x {
             position: absolute;
@@ -351,17 +351,17 @@
             border-bottom: none;
         }
 
-        /* 대회요강 모달 */
+        /* 대회요강 모달 (PC & 모바일 공통: 한 줄/컴팩트 2열 유지) */
         .info-modal-box {
-            width: 580px;
-            max-width: 94vw;
-            max-height: 86vh;
+            width: 600px;
+            max-width: 96vw;
+            max-height: 90vh;
             overflow-y: auto;
             text-align: left;
         }
         .info-modal-title {
             margin: 0;
-            font-size: 1.15rem;
+            font-size: 1.12rem;
             font-weight: 800;
             color: #0f172a;
             padding-right: 32px;
@@ -370,20 +370,22 @@
         .info-modal-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
         .info-modal-table th,
         .info-modal-table td {
-            padding: 8px 6px;
+            padding: 6px 6px;
             border-bottom: 1px solid #e2e8f0;
             vertical-align: top;
             text-align: left;
+            line-height: 1.38;
         }
         .info-modal-table th {
-            width: 105px;
+            width: 96px;
             color: #334155;
             background: transparent;
             white-space: nowrap;
+            font-weight: 700;
         }
         .info-modal-table tr:last-child th,
         .info-modal-table tr:last-child td {
@@ -391,10 +393,10 @@
         }
         .info-modal-list {
             margin: 0;
-            padding-left: 16px;
+            padding-left: 14px;
         }
         .info-modal-list li {
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
 
         #courseVideoModal.custom-modal-overlay {
@@ -432,33 +434,34 @@
             background: #0f766e;
             color: #fff;
             border: none;
-            padding: 7px 12px;
-            border-radius: 8px;
-            font-size: 0.84rem;
+            padding: 5px 9px;
+            border-radius: 7px;
+            font-size: 0.78rem;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            white-space: nowrap;
         }
 
         /* 대회요강 내 작은 기념품 미리보기 */
         .gift-preview-row {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
         .gift-thumb-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             background: #f8fafc;
             border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 4px 8px 4px 4px;
+            border-radius: 7px;
+            padding: 3px 7px 3px 3px;
             cursor: pointer;
-            font-size: 0.82rem;
+            font-size: 0.78rem;
             font-weight: 700;
             color: #0f172a;
         }
@@ -466,29 +469,31 @@
             background: #f1f5f9;
         }
         .gift-thumb-btn img {
-            width: 100px;
+            width: 56px;
+            height: 28px;
             object-fit: cover;
-            border-radius: 6px;
+            border-radius: 4px;
             display: block;
         }
 
         .course-btn-group {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
             align-items: center;
         }
         .btn-course-detail-link {
-            background: #03c75a; /* 네이버 느낌 */
+            background: #03c75a;
             color: #fff;
             text-decoration: none;
-            padding: 7px 12px;
-            border-radius: 8px;
-            font-size: 0.84rem;
+            padding: 5px 9px;
+            border-radius: 7px;
+            font-size: 0.78rem;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            white-space: nowrap;
         }
         .btn-course-detail-link:hover {
             filter: brightness(0.95);
@@ -649,34 +654,47 @@
                 font-size: 0.66rem;
             }
 
+            /* 대회요강 모달: 헤더/내용 분리 없이 폰트·패딩만 축소 */
+            .custom-modal-box.info-modal-box {
+                padding: 14px 12px;
+                max-height: 92vh;
+            }
             .info-modal-title {
-                font-size: 1.05rem;
-                line-height: 1.38;
+                font-size: 0.95rem;
+                line-height: 1.28;
                 padding-right: 28px;
             }
-            .info-modal-table th,
-            .info-modal-table td {
-                display: block;
-                width: 100%;
-                font-size: 0.84rem;
-                border-bottom: none;
+            .info-modal-table {
+                font-size: 0.72rem;
             }
             .info-modal-table th {
-                padding: 10px 8px 4px;
-                margin-top: 6px;
-                font-weight: 800;
-                color: #0f172a;
-                background: #f1f5f9;
-                border-left: 3px solid #0f766e;
-                border-radius: 4px 4px 0 0;
+                width: 68px;
+                padding: 4px 4px 4px 0;
+                font-size: 0.71rem;
             }
             .info-modal-table td {
-                padding: 6px 8px 10px 14px;
-                color: #334155;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 4px 0 4px 4px;
+                font-size: 0.72rem;
+                line-height: 1.28;
             }
-            .info-modal-table tr:last-child td {
-                border-bottom: none;
+            .info-modal-list {
+                padding-left: 12px;
+            }
+            .info-modal-list li {
+                margin-bottom: 1px;
+            }
+            .btn-course-video,
+            .btn-course-detail-link {
+                padding: 3px 6px;
+                font-size: 0.69rem;
+            }
+            .gift-thumb-btn {
+                padding: 2px 5px 2px 2px;
+                font-size: 0.69rem;
+            }
+            .gift-thumb-btn img {
+                width: 40px;
+                height: 22px;
             }
 
             #registrationSection th:nth-child(5),
@@ -713,10 +731,11 @@
         }
         .custom-modal-box.info-modal-box {
             width: 640px;
-            max-width: 94vw;
-            max-height: 86vh;
+            max-width: 96vw;
+            max-height: 90vh;
             overflow-y: auto;
             text-align: left;
+            padding: 18px 20px;
         }
         .custom-modal-text { margin-bottom: 20px; font-size: 1.1rem; word-break: keep-all; }
         .custom-modal-btns { display: flex; gap: 10px; justify-content: center; }
@@ -931,39 +950,11 @@
             <table class="info-modal-table">
                 <tbody>
                     <tr><th>대회명</th><td>2027년 부천시시의회 의장배 철인3종 트레일런 대회</td></tr>
-                    <tr><th>일시</th><td>2027년 2월 27일 (토요일) 08:00 ~ 11:00 (08:30 출발)</td></tr>
-                    <tr><th>선수등록</th><td>당일 오전 07:30 ~ 08:00 까지 배번 배부</td></tr>
-                    <tr><th>장소</th><td>부천종합경기장 트랙 (경기 부천시 원미구 소사로 482)</td></tr>
+                    <tr><th>일시</th><td>2027년 2월 27일 (토) 08:00~11:00 (08:30 출발)</td></tr>
+                    <tr><th>선수등록</th><td>당일 07:30~08:00 배번 배부</td></tr>
+                    <tr><th>장소</th><td>부천종합경기장 트랙 (부천시 원미구 소사로 482)</td></tr>
                     <tr><th>주최/주관</th><td>주최: 부천시 체육회 / 주관: 부천시 철인3종협회</td></tr>
-                    <tr><th>접수기간</th><td>2027년 1월 4일부터 ~ 2월 15일 참가비 입금자 선착순 300명</td></tr>
-                    <tr><th>참가부문</th><td>산악코스 런 11km</td></tr>
-                    <tr>
-                        <th>코스 영상</th>
-                        <td>
-                            <div class="course-btn-group">
-                                <button type="button" class="btn-course-video" onclick="openCourseVideoModal()">
-                                    🎬 11km 코스 영상 보기
-                                </button>
-                                <a class="btn-course-detail-link" href="https://cafe.naver.com/swimbikerun/4336" target="_blank" rel="noopener noreferrer">
-                                    📝 코스상세설명 영상보기
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr><th>참가자격</th><td>만 18세 이상의 신체 건강한 남,녀 (선착순 300명)</td></tr>
-                    <tr><th>참가비</th><td>3만원</td></tr>
-                    <tr><th>입금계좌</th><td>토스뱅크 1002-8523-4937 배성훤</td></tr>
-                    <tr><th>진행방법</th><td>경기진행은 건타임으로 하며, 부천트라이에서 진행함 (*GPX파일 제공)</td></tr>
-                    <tr>
-                        <th>시상</th>
-                        <td>
-                            <ul class="info-modal-list">
-                                <li>1979년생까지 남자 1위, 2위, 3위</li>
-                                <li>1980년생부터 남자 1위, 2위, 3위</li>
-                                <li>여자 1위, 2위, 3위</li>
-                            </ul>
-                        </td>
-                    </tr>
+                    <tr><th>접수기간</th><td>2027.1.4~2.15 입금자 선착순 300명</td></tr>
                     <tr>
                         <th>기념품</th>
                         <td>
@@ -971,26 +962,49 @@
                                 <button type="button" class="gift-thumb-btn" onclick="openGiftModal()">
                                     <img src="/image/bridgebaby100.jpg" alt="브릿지히어로 미니">
                                     <img src="/image/40833756_100.jpg" alt="넥워머">
-                                    <span>🎁 기념품 상세 보기</span>
+                                    <span>🎁 상세 보기</span>
                                 </button>
                             </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>대회코스</th>
+                        <td>
+                            <div class="course-btn-group">
+                                <button type="button" class="btn-course-video" onclick="openCourseVideoModal()">
+                                    🎬 11km 코스 영상
+                                </button>
+                                <a class="btn-course-detail-link" href="https://cafe.naver.com/swimbikerun/4336" target="_blank" rel="noopener noreferrer">
+                                    📝 상세설명 영상
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr><th>참가자격</th><td>만 18세 이상 신체 건강한 남·녀 (선착순 300명)</td></tr>
+                    <tr><th>참가비 입금</th><td>토스뱅크 1002-8523-4937 배성훤 (3만원)</td></tr>
+                    <tr><th>진행방법</th><td>건타임 진행, 부천트라이 주관 (*GPX 제공)</td></tr>
+                    <tr>
+                        <th>시상</th>
+                        <td>
+                            <ul class="info-modal-list">
+                                <li>1979년생까지 남 1·2·3위 / 1980년생부터 남 1·2·3위</li>
+                                <li>여자 1·2·3위</li>
+                            </ul>
                         </td>
                     </tr>
                     <tr>
                         <th>문의</th>
                         <td>
                             <ul class="info-modal-list">
-                                <li>부천트라이 회장 배성훤 : 010-6209-3061</li>
-                                <li>부천트라이 총무 이성훈 : 010-5166-3803</li>
-                                <li>※ 단체등록은 선수등록에 필요한 항목을 취합해서 회장 또는 총무에게 제출하고 단체입금으로 가능함.</li>
-                                <li><a href="https://cafe.naver.com/swimbikerun" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700;">네이버카페 (https://cafe.naver.com/swimbikerun)</a></li>
+                                <li>회장 배성훤 010-6209-3061 / 총무 이성훈 010-5166-3803</li>
+                                <li>단체등록: 명단 제출 후 단체입금 · <a href="https://cafe.naver.com/swimbikerun" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700;">네이버카페</a></li>
                             </ul>
                         </td>
                     </tr>
                 </tbody>
             </table>
 
-            <div class="custom-modal-btns" style="margin-top: 16px;">
+            <div class="custom-modal-btns" style="margin-top: 12px;">
                 <button type="button" id="infoModalRegisterBtn" class="custom-modal-btn" style="background: #22c55e; color: white;" onclick="openRegisterFromInfo()">📝 선수등록</button>
                 <button type="button" class="custom-modal-btn btn-confirm-no" onclick="closeRaceInfoModal()">닫기</button>
             </div>
