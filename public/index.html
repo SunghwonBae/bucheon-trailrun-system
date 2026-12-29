@@ -380,6 +380,86 @@
             border-bottom: none;
         }
 
+
+        .reg-complete-box {
+            margin-top: 8px;
+            border: 1px solid #86efac;
+            background: #f0fdf4;
+            border-radius: 10px;
+            padding: 14px 12px;
+            color: #0f172a;
+        }
+        .reg-complete-title {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #166534;
+            margin-bottom: 6px;
+        }
+        .reg-complete-sub {
+            font-size: 0.78rem;
+            color: #334155;
+            margin-bottom: 10px;
+            line-height: 1.38;
+        }
+        .reg-account-card {
+            background: #ffffff;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .reg-account-label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 2px;
+        }
+        .reg-account-value {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #0f172a;
+            word-break: keep-all;
+        }
+        .btn-copy-account {
+            background: #0f766e;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 7px 11px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .btn-copy-account:hover {
+            filter: brightness(1.06);
+        }
+        .btn-gpx-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #0f766e;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .btn-gpx-download:hover {
+            filter: brightness(1.06);
+        }
+
         /* 대회요강 모달 (PC & 모바일 공통: 한 줄/컴팩트 2열 유지) */
         .info-modal-box {
             width: 600px;
@@ -1012,7 +1092,15 @@
                     <tr><th>참가자격</th><td>만 18세 이상 신체 건강한 남·녀 (선착순 300명)</td></tr>
                     <tr><th>참가비 입금</th><td>토스뱅크 1002-8523-4937 배성훤 (3만원)</td></tr>
                     <tr><th>단체할인이벤트</th><td>6인 15만원, 12인 30만원, ...</td></tr>
-                    <tr><th>진행방법</th><td>건타임 진행, 부천트라이 주관 (*GPX 제공)</td></tr>
+                    <tr>
+                        <th>진행방법</th>
+                        <td>
+                            건타임 진행, 부천트라이 안내
+                            <a class="btn-gpx-download" href="/gpx/2027_02_27_Bucheon_Trail_Run.gpx" download="2027_02_27_Bucheon_Trail_Run.gpx">
+                                📥 GPX 다운 (1랩 5.5km)
+                            </a>
+                        </td>
+                    </tr>
                     <tr>
                         <th>시상</th>
                         <td>
@@ -1181,6 +1269,24 @@
                     <button type="submit" id="regSubmitBtn" class="custom-modal-btn btn-alert-ok" style="background: #27ae60; padding: 8px;">등록</button>
                 </div>
             </form>
+            <div id="regCompleteBox" class="reg-complete-box" style="display: none;">
+                <div id="regCompleteMessage" class="reg-complete-title">✅ 선수 등록이 완료되었습니다.</div>
+                <div class="reg-complete-sub">
+                    배번은 접수 마감 후 일괄 발표됩니다. 아래 계좌로 참가비를 입금해 주세요.
+                </div>
+                <div class="reg-account-card">
+                    <div>
+                        <div class="reg-account-label">입금계좌안내</div>
+                        <div id="regAccountText" class="reg-account-value">토스뱅크 1002-8523-4937 배성훤 (3만원)</div>
+                    </div>
+                    <button type="button" id="copyAccountBtn" class="btn-copy-account" onclick="copyDepositAccount()">
+                        <span>👆 복사하기</span>
+                    </button>
+                </div>
+                <div class="custom-modal-btns" style="margin-top: 12px;">
+                    <button type="button" class="custom-modal-btn btn-confirm-no" style="padding: 8px;" onclick="closeRegisterModal()">닫기</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1661,15 +1767,64 @@
             openRegisterModal();
         }
 
+        const DEPOSIT_ACCOUNT_TEXT = '토스뱅크 1002-8523-4937 배성훤 (3만원)';
+        const DEPOSIT_ACCOUNT_NUMBER = '1002-8523-4937';
+
+        function resetRegisterModalView() {
+            const form = document.getElementById('registerForm');
+            const completeBox = document.getElementById('regCompleteBox');
+            const copyBtn = document.getElementById('copyAccountBtn');
+            if (form) form.style.display = 'block';
+            if (completeBox) completeBox.style.display = 'none';
+            if (copyBtn) copyBtn.innerHTML = '<span>👆 복사하기</span>';
+        }
+
         function openRegisterModal() {
             if (isRegistrationClosed) return showToast('선수 등록이 마감되었습니다.');
             if (isRaceStarted) return showToast('대회가 이미 출발했습니다.');
+            resetRegisterModalView();
             document.getElementById('registerModal').style.display = 'flex';
             document.getElementById('regName').focus();
         }
 
         function closeRegisterModal() {
             document.getElementById('registerModal').style.display = 'none';
+            resetRegisterModalView();
+        }
+
+        async function copyDepositAccount() {
+            const copyBtn = document.getElementById('copyAccountBtn');
+            let copied = false;
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(DEPOSIT_ACCOUNT_NUMBER);
+                    copied = true;
+                }
+            } catch (_) {
+                copied = false;
+            }
+
+            if (!copied) {
+                const tempInput = document.createElement('input');
+                tempInput.value = DEPOSIT_ACCOUNT_NUMBER;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                tempInput.setSelectionRange(0, tempInput.value.length);
+                try {
+                    copied = document.execCommand('copy');
+                } catch (_) {
+                    copied = false;
+                }
+                tempInput.remove();
+            }
+
+            if (copied) {
+                if (copyBtn) copyBtn.innerHTML = '<span>✅ 복사됨</span>';
+                showToast(`계좌번호(${DEPOSIT_ACCOUNT_NUMBER})가 복사되었습니다.`);
+            } else {
+                showToast('복사에 실패했습니다. 계좌번호를 길게 눌러 복사해주세요.');
+            }
         }
 
         function openLookupModal() {
@@ -1860,7 +2015,13 @@
                     return;
                 }
                 document.getElementById('registerForm').reset();
-                closeRegisterModal();
+                document.getElementById('registerForm').style.display = 'none';
+                document.getElementById('regCompleteMessage').innerText =
+                    `✅ ${result.runner?.name ? `${result.runner.name}님 ` : ''}선수 등록이 완료되었습니다.`;
+                document.getElementById('regAccountText').innerText = DEPOSIT_ACCOUNT_TEXT;
+                const copyBtn = document.getElementById('copyAccountBtn');
+                if (copyBtn) copyBtn.innerHTML = '<span>👆 복사하기</span>';
+                document.getElementById('regCompleteBox').style.display = 'block';
                 showToast(result.message || '선수 등록이 완료되었습니다.');
             } catch (err) {
                 console.error(err);
